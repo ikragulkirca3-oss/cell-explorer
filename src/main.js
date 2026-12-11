@@ -4,7 +4,6 @@ import './style.css';
 
 const O = {
   nucleus: ['Çekirdek', 'Hücrenin yönetim merkezidir. DNA’yı taşır ve hücresel faaliyetleri kontrol eder.', 'Çift katlı çekirdek zarı, porlar, kromatin ve çekirdekçikten oluşur.', 'cekirdek.mp3', 0x9b78df],
-  nucleolus: ['Çekirdekçik', 'Ribozom yapımında görev alan rRNA’nın üretildiği bölgedir.', 'Çekirdek içinde bulunan, zarla çevrili olmayan yoğun bölgedir.', 'cekirdekcik.mp3', 0xd9a7f2],
   mitochondrion: ['Mitokondri', 'Hücresel solunumla ATP üretiminde görev alır.', 'Çift zarlıdır; iç zarı krista adı verilen kıvrımları oluşturur.', 'mitokondri.mp3', 0xe58b55],
   er: ['Endoplazmik Retikulum', 'Hücre içinde madde taşınmasında görev alır. Granüllü ER proteinlerle, granülsüz ER lipitlerle ilişkilidir.', 'Hücre içinde uzanan kanal ve keseciklerden oluşan zar sistemidir.', 'endoplazmik-retikulum.mp3', 0x65b8ad],
   golgi: ['Golgi Aygıtı', 'Protein ve lipitleri işler, sınıflandırır ve paketler.', 'Üst üste dizilmiş yassı zar keseciklerinden oluşur.', 'golgi.mp3', 0xe6b65d],
@@ -13,7 +12,6 @@ const O = {
   chloroplast: ['Kloroplast', 'Fotosentezin gerçekleştiği organeldir.', 'Çift zarlıdır; tilakoit, granum ve stroma yapıları bulunur.', 'kloroplast.mp3', 0x78bd72],
   ribosome: ['Ribozom', 'Protein sentezinin gerçekleştiği yapıdır.', 'Zarla çevrili değildir; büyük ve küçük alt birimlerden oluşur.', 'ribozom.mp3', 0xe6b65d],
   cytoplasm: ['Sitoplazma', 'Organellerin bulunduğu, hücre içini dolduran ve birçok yaşamsal tepkimenin gerçekleştiği bölgedir.', 'Büyük oranda sudan oluşan jel benzeri hücre içi ortamdır.', 'sitoplazma.mp3', 0x78b6a8],
-  vesicle: ['Taşıma Keseciği', 'Hücre içinde maddelerin taşınmasına yardımcı olur.', 'Hücre zarıyla çevrili küçük keseciklerdir.', 'koful.mp3', 0xe6b65d],
   membrane: ['Hücre Zarı', 'Hücreyi dış ortamdan ayırır ve madde alışverişini düzenler.', 'Fosfolipit çift tabakası ve zar proteinlerinden oluşur.', 'hucre-zari.mp3', 0x72c8c2],
   cellwall: ['Hücre Duvarı', 'Bitki hücresine destek ve dayanıklılık sağlar.', 'Bitkilerde temel olarak selülozdan oluşan, hücre zarının dışındaki yapıdır.', 'hucre-duvari.mp3', 0xc5a66c]
 };
@@ -70,14 +68,12 @@ const MODEL_PATHS = {
 
 function organelleForNode(name, type) {
   const n = (name || '').toLowerCase().replaceAll('_', ' ');
-  if (n.includes('nucleolus') || n.includes('çekirdekçik')) return 'nucleolus';
   if (n.includes('nucleus') || n.includes('çekirdek')) return 'nucleus';
   if (n.includes('mitochond')) return 'mitochondrion';
   if (n.includes('endoplasmic reticulum')) return 'er';
   if (n.includes('golgi')) return 'golgi';
   if (n.includes('lysosome')) return 'lysosome';
   if (n.includes('vacuole')) return 'vacuole';
-  if (n.includes('vesicle')) return 'vesicle';
   if (n.includes('chloroplast')) return 'chloroplast';
   if (n.includes('cell membrane')) return 'membrane';
   if (n.includes('cell wall')) return 'cellwall';
@@ -99,8 +95,8 @@ function setModelScaleAndCenter(root) {
 
 function availableOrganelleIds(type) {
   return type === 'plant'
-    ? ['nucleus', 'nucleolus', 'mitochondrion', 'er', 'golgi', 'vacuole', 'chloroplast', 'ribosome', 'cytoplasm', 'membrane', 'cellwall']
-    : ['nucleus', 'nucleolus', 'mitochondrion', 'er', 'golgi', 'lysosome', 'vesicle', 'ribosome', 'cytoplasm', 'membrane'];
+    ? ['nucleus', 'mitochondrion', 'er', 'golgi', 'vacuole', 'chloroplast', 'ribosome', 'cytoplasm', 'membrane', 'cellwall']
+    : ['nucleus', 'mitochondrion', 'er', 'golgi', 'lysosome', 'ribosome', 'cytoplasm', 'membrane'];
 }
 
 function renderOrganelleList(type) {
@@ -126,10 +122,36 @@ function addSupplementaryOrganelles(root, type) {
     pickMeshes.push(mesh);
   };
 
-  // Small, visible ribosome beads distributed through the cytoplasm.
-  const animalDots = [[-.052,.079,.006],[-.044,.096,.018],[-.031,.052,.038],[-.012,.112,-.025],[.012,.047,.041],[.039,.073,.025],[.054,.091,-.012],[.015,.105,.039],[-.052,.061,-.018],[.045,.111,.018],[-.024,.094,-.046],[.061,.058,.008]];
-  const plantDots = [[-.052,.025,.018],[-.045,.078,-.02],[-.018,.02,-.025],[.062,.027,-.012],[.063,.078,.024],[-.056,.069,.025],[.025,.02,.03],[-.005,.081,.025],[.067,.057,-.025],[-.046,.03,-.03],[.018,.078,-.025],[.057,.035,.03],[-.018,.078,.032],[.035,.026,-.03]];
-  (type === 'plant' ? plantDots : animalDots).forEach((p,i) => addSphere('ribosome', p, 0.0022, i % 2 ? 0xd7a45e : 0xf0c978));
+  // Ribosomes are shown as tiny beads: some free in the cytoplasm and
+  // others attached along the endoplasmic-reticulum surfaces.
+  const freeDots = type === 'plant'
+    ? [[-.052,.025,.018],[.062,.027,-.012],[.063,.078,.024],[-.056,.069,.025],[.025,.02,.03],[.067,.057,-.025]]
+    : [[-.052,.079,.006],[-.031,.052,.038],[.039,.073,.025],[.054,.091,-.012],[-.052,.061,-.018],[.061,.058,.008]];
+  freeDots.forEach((p,i) => addSphere('ribosome', p, 0.00165, i % 2 ? 0xd7a45e : 0xf0c978));
+
+  const erMeshes = [];
+  root.traverse(object => {
+    if (object.isMesh && /endoplasmic reticulum/i.test(object.name)) erMeshes.push(object);
+  });
+  if (type === 'plant') {
+    // The plant ER is created below; place beads along its visible curves.
+    const erRibosomePoints = [
+      [-.025,.064,.024],[-.016,.071,.027],[-.005,.071,.024],[.006,.065,.022],
+      [-.028,.05,.022],[-.018,.043,.024],[-.006,.041,.026],[.004,.046,.025],
+      [-.022,.075,.014],[-.012,.08,.011],[0,.078,.014]
+    ];
+    erRibosomePoints.forEach((p,i) => addSphere('ribosome', p, 0.00145, i % 2 ? 0xd7a45e : 0xf0c978));
+  } else {
+    erMeshes.forEach((mesh, meshIndex) => {
+      const bounds = new THREE.Box3().setFromObject(mesh);
+      const min = bounds.min, max = bounds.max;
+      for (let i = 0; i < 5; i++) {
+        const x = min.x + (max.x - min.x) * ((i + 1) / 6);
+        addSphere('ribosome', [x, max.y + 0.0012, (min.z + max.z) / 2], 0.0015,
+          (i + meshIndex) % 2 ? 0xd7a45e : 0xf0c978);
+      }
+    });
+  }
 
   if (type === 'plant') {
     // An inner, translucent cell membrane, inside the cell wall.

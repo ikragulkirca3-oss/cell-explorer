@@ -11,6 +11,9 @@ const O = {
   lysosome: ['Lizozom', 'Hücre içi sindirimde görev alır.', 'Sindirim enzimleri taşıyan tek zarlı keseciktir.', 'lizozom.mp3', 0xd97886],
   vacuole: ['Koful', 'Su, besin ve atık maddelerin depolanmasına yardımcı olur.', 'Tek zarlı keseciktir. Bitki hücresinde genellikle büyük merkezi koful bulunur.', 'koful.mp3', 0x75aee8],
   chloroplast: ['Kloroplast', 'Fotosentezin gerçekleştiği organeldir.', 'Çift zarlıdır; tilakoit, granum ve stroma yapıları bulunur.', 'kloroplast.mp3', 0x78bd72],
+  ribosome: ['Ribozom', 'Protein sentezinin gerçekleştiği yapıdır.', 'Zarla çevrili değildir; büyük ve küçük alt birimlerden oluşur.', 'ribozom.mp3', 0xe6b65d],
+  cytoplasm: ['Sitoplazma', 'Organellerin bulunduğu, hücre içini dolduran ve birçok yaşamsal tepkimenin gerçekleştiği bölgedir.', 'Büyük oranda sudan oluşan jel benzeri hücre içi ortamdır.', 'sitoplazma.mp3', 0x78b6a8],
+  vesicle: ['Taşıma Keseciği', 'Hücre içinde maddelerin taşınmasına yardımcı olur.', 'Hücre zarıyla çevrili küçük keseciklerdir.', 'koful.mp3', 0xe6b65d],
   membrane: ['Hücre Zarı', 'Hücreyi dış ortamdan ayırır ve madde alışverişini düzenler.', 'Fosfolipit çift tabakası ve zar proteinlerinden oluşur.', 'hucre-zari.mp3', 0x72c8c2],
   cellwall: ['Hücre Duvarı', 'Bitki hücresine destek ve dayanıklılık sağlar.', 'Bitkilerde temel olarak selülozdan oluşan, hücre zarının dışındaki yapıdır.', 'hucre-duvari.mp3', 0xc5a66c]
 };
@@ -66,35 +69,38 @@ const MODEL_PATHS = {
 };
 
 function organelleForNode(name, type) {
-  const n = (name || '').toLowerCase();
+  const n = (name || '').toLowerCase().replaceAll('_', ' ');
   if (n.includes('nucleolus') || n.includes('çekirdekçik')) return 'nucleolus';
   if (n.includes('nucleus') || n.includes('çekirdek')) return 'nucleus';
   if (n.includes('mitochond')) return 'mitochondrion';
   if (n.includes('endoplasmic reticulum')) return 'er';
   if (n.includes('golgi')) return 'golgi';
   if (n.includes('lysosome')) return 'lysosome';
-  if (n.includes('vacuole') || n.includes('vesicle')) return 'vacuole';
+  if (n.includes('vacuole')) return 'vacuole';
+  if (n.includes('vesicle')) return 'vesicle';
   if (n.includes('chloroplast')) return 'chloroplast';
   if (n.includes('cell membrane')) return 'membrane';
   if (n.includes('cell wall')) return 'cellwall';
+  if (n.includes('cytoplasm')) return 'cytoplasm';
   return null;
 }
 
 function setModelScaleAndCenter(root) {
-  root.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(root);
-  const size = bounds.getSize(new THREE.Vector3());
-  const center = bounds.getCenter(new THREE.Vector3());
+  // Scale first, then center: the previous order could leave the model offset.
+  const boundsBeforeScale = new THREE.Box3().setFromObject(root);
+  const size = boundsBeforeScale.getSize(new THREE.Vector3());
   const largest = Math.max(size.x, size.y, size.z) || 1;
-  root.position.sub(center);
   root.scale.setScalar(4.25 / largest);
+  root.updateMatrixWorld(true);
+  const scaledBounds = new THREE.Box3().setFromObject(root);
+  root.position.sub(scaledBounds.getCenter(new THREE.Vector3()));
   root.updateMatrixWorld(true);
 }
 
 function availableOrganelleIds(type) {
   return type === 'plant'
-    ? ['nucleus', 'nucleolus', 'mitochondrion', 'vacuole', 'chloroplast', 'cellwall']
-    : ['nucleus', 'nucleolus', 'mitochondrion', 'er', 'golgi', 'lysosome', 'vacuole', 'membrane'];
+    ? ['nucleus', 'nucleolus', 'mitochondrion', 'er', 'golgi', 'vacuole', 'chloroplast', 'ribosome', 'cytoplasm', 'membrane', 'cellwall']
+    : ['nucleus', 'nucleolus', 'mitochondrion', 'er', 'golgi', 'lysosome', 'vesicle', 'ribosome', 'cytoplasm', 'membrane'];
 }
 
 function renderOrganelleList(type) {
@@ -104,6 +110,68 @@ function renderOrganelleList(type) {
   $('#list').querySelectorAll('button').forEach(button => {
     button.addEventListener('click', () => selectOrganelle(button.dataset.id));
   });
+}
+
+function addSupplementaryOrganelles(root, type) {
+  const addSphere = (id, position, radius, color) => {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(radius, 14, 10),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.58 })
+    );
+    mesh.position.set(...position);
+    mesh.name = 'Added ' + O[id][0];
+    mesh.userData.organelleId = id;
+    mesh.userData.originalMaterials = mesh.material.clone();
+    root.add(mesh);
+    pickMeshes.push(mesh);
+  };
+
+  // Small, visible ribosome beads distributed through the cytoplasm.
+  const animalDots = [[-.052,.079,.006],[-.044,.096,.018],[-.031,.052,.038],[-.012,.112,-.025],[.012,.047,.041],[.039,.073,.025],[.054,.091,-.012],[.015,.105,.039],[-.052,.061,-.018],[.045,.111,.018],[-.024,.094,-.046],[.061,.058,.008]];
+  const plantDots = [[-.052,.025,.018],[-.045,.078,-.02],[-.018,.02,-.025],[.062,.027,-.012],[.063,.078,.024],[-.056,.069,.025],[.025,.02,.03],[-.005,.081,.025],[.067,.057,-.025],[-.046,.03,-.03],[.018,.078,-.025],[.057,.035,.03],[-.018,.078,.032],[.035,.026,-.03]];
+  (type === 'plant' ? plantDots : animalDots).forEach((p,i) => addSphere('ribosome', p, 0.0022, i % 2 ? 0xd7a45e : 0xf0c978));
+
+  if (type === 'plant') {
+    // An inner, translucent cell membrane, inside the cell wall.
+    const membrane = new THREE.Mesh(
+      new THREE.BoxGeometry(0.142, 0.073, 0.082),
+      new THREE.MeshPhysicalMaterial({ color: 0x65cdb8, roughness: 0.35, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false })
+    );
+    membrane.position.set(0, 0.05, 0);
+    membrane.name = 'Added Cell membrane';
+    membrane.userData.organelleId = 'membrane';
+    membrane.userData.originalMaterials = membrane.material.clone();
+    root.add(membrane);
+    pickMeshes.push(membrane);
+
+    // Plant-cell ER and Golgi were absent from the downloaded model.
+    const erMaterial = new THREE.MeshStandardMaterial({ color: 0x4eaaa5, roughness: 0.48 });
+    const paths = [
+      [[-.026,.064,.022],[-.018,.071,.025],[-.006,.071,.022],[.006,.065,.02],[.012,.057,.018]],
+      [[-.03,.05,.02],[-.022,.043,.022],[-.01,.041,.024],[.002,.046,.023],[.01,.052,.02]],
+      [[-.025,.075,.012],[-.015,.08,.009],[-.003,.078,.012],[.008,.073,.014]]
+    ];
+    paths.forEach((points,i) => {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.0017, 7, false), erMaterial.clone());
+      tube.name = 'Added Endoplasmic reticulum ' + i;
+      tube.userData.organelleId = 'er';
+      tube.userData.originalMaterials = tube.material.clone();
+      root.add(tube);
+      pickMeshes.push(tube);
+    });
+    const golgiMaterial = new THREE.MeshStandardMaterial({ color: 0xe3ad58, roughness: 0.48 });
+    for (let i=0;i<4;i++) {
+      const sac = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), golgiMaterial.clone());
+      sac.scale.set(0.0115 - i*0.0008, 0.0018, 0.0065 - i*0.00035);
+      sac.position.set(0.041 + Math.sin(i*0.45)*0.0018, 0.022 + i*0.0035, 0.018);
+      sac.name = 'Added Golgi sac ' + i;
+      sac.userData.organelleId = 'golgi';
+      sac.userData.originalMaterials = sac.material.clone();
+      root.add(sac);
+      pickMeshes.push(sac);
+    }
+  }
 }
 
 function clearSelectionAppearance() {
@@ -206,6 +274,7 @@ function loadCellModel(type) {
         : object.material.clone();
       pickMeshes.push(object);
     });
+    addSupplementaryOrganelles(root, type);
     setModelScaleAndCenter(root);
     modelGroup.add(root);
     $('#status').textContent = 'MODEL HAZIR';
@@ -250,7 +319,8 @@ renderer.domElement.addEventListener('pointerup', event => {
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -((event.clientY - rect.top) / rect.height * 2 - 1));
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(pickMeshes, true)[0];
+    const hits = raycaster.intersectObjects(pickMeshes, true);
+    const hit = hits.find(h => h.object.userData.organelleId && !['membrane','cellwall','cytoplasm'].includes(h.object.userData.organelleId)) || hits[0];
     if (hit?.object.userData.organelleId) selectOrganelle(hit.object.userData.organelleId);
   }
   down = null;

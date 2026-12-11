@@ -3,19 +3,19 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const O = {
-  nucleus: ['Çekirdek', 'Hücrenin yönetim merkezidir. DNA’yı taşır ve hücresel faaliyetleri kontrol eder.', 'Çift katlı çekirdek zarı, porlar, kromatin ve çekirdekçikten oluşur.', 'cekirdek.mp3', 0x9b78df],
-  mitochondrion: ['Mitokondri', 'Hücresel solunumla ATP üretiminde görev alır.', 'Çift zarlıdır; iç zarı krista adı verilen kıvrımları oluşturur.', 'mitokondri.mp3', 0xe58b55],
-  er: ['Endoplazmik Retikulum', 'Hücre içinde madde taşınmasında görev alır. Granüllü ER proteinlerle, granülsüz ER lipitlerle ilişkilidir.', 'Hücre içinde uzanan kanal ve keseciklerden oluşan zar sistemidir.', 'er.mp3', 0x65b8ad],
-  golgi: ['Golgi Aygıtı', 'Protein ve lipitleri işler, sınıflandırır ve paketler.', 'Üst üste dizilmiş yassı zar keseciklerinden oluşur.', 'golgi.mp3', 0xe6b65d],
-  lysosome: ['Lizozom', 'Hücre içi sindirimde görev alır.', 'Sindirim enzimleri taşıyan tek zarlı keseciktir.', 'lizozom.mp3', 0xd97886],
-  vacuole: ['Koful', 'Su, besin ve atık maddelerin depolanmasına yardımcı olur.', 'Tek zarlı keseciktir. Bitki hücresinde genellikle büyük merkezi koful bulunur.', 'koful.mp3', 0x75aee8],
-  chloroplast: ['Kloroplast', 'Fotosentezin gerçekleştiği organeldir.', 'Çift zarlıdır; tilakoit, granum ve stroma yapıları bulunur.', 'kloroplast.mp3', 0x78bd72],
-  ribosome: ['Ribozom', 'Protein sentezinin gerçekleştiği yapıdır.', 'Zarla çevrili değildir; büyük ve küçük alt birimlerden oluşur.', 'ribozom.mp3', 0xe6b65d],
-  cytoplasm: ['Sitoplazma', 'Organellerin bulunduğu, hücre içini dolduran ve birçok yaşamsal tepkimenin gerçekleştiği bölgedir.', 'Büyük oranda sudan oluşan jel benzeri hücre içi ortamdır.', 'sitoplazma.mp3', 0x78b6a8],
-  membrane: ['Hücre Zarı', 'Hücreyi dış ortamdan ayırır ve madde alışverişini düzenler.', 'Fosfolipit çift tabakası ve zar proteinlerinden oluşur.', 'hucre-zari.mp3', 0x72c8c2],
-  cellwall: ['Hücre Duvarı', 'Bitki hücresine destek ve dayanıklılık sağlar.', 'Bitkilerde temel olarak selülozdan oluşan, hücre zarının dışındaki yapıdır.', 'hucre-duvari.mp3', 0xc5a66c],
-  vesicle: ['Vezikül', 'Hücre içinde maddelerin taşınmasına yardımcı olur.', 'Hücre içinde taşınacak maddeleri çevreleyen küçük, zarla kaplı keseciktir.', 'vezikul.mp3', 0x8ab6dc],
-  centriole: ['Sentrozom', 'Hayvan hücresinde hücre bölünmesinde görev alır ve iğ ipliklerinin düzenlenmesine yardımcı olur.', 'Genellikle birbirine dik konumlanmış iki sentriyolden oluşur.', 'sentrozom.mp3', 0xd1a0dc]
+  nucleus: ['Çekirdek', 'Hücrenin yönetim merkezidir. Hücrenin nasıl çalışacağını belirleyen bilgileri taşır ve hücredeki işleri yönetir.', 'İçinde DNA bulunur. DNA, hücrenin özellikleri ve görevleriyle ilgili bilgileri içerir. Çekirdeğin etrafı koruyucu bir zarla çevrilidir.', 'cekirdek.mp3', 0x9b78df],
+  mitochondrion: ['Mitokondri', 'Hücrenin enerji ihtiyacını karşılamasına yardımcı olur. Hücre, ihtiyaç duyduğu enerjiyi burada üretir.', 'İç içe kıvrılmış bir zarı vardır. Bu kıvrımlar, enerji üretiminin gerçekleştiği yüzeyi artırır.', 'mitokondri.mp3', 0xe58b55],
+  er: ['Endoplazmik Retikulum', 'Hücre içinde maddelerin bir yerden başka bir yere taşınmasına yardımcı olur. Bazı bölümleri proteinlerin, bazı bölümleri yağların yapımında görev alır.', 'Hücrenin içinde uzanan kanallar ve keseciklerden oluşur. Çekirdeğin çevresinde de bulunabilir.', 'er.mp3', 0x65b8ad],
+  golgi: ['Golgi Aygıtı', 'Hücrede üretilen maddeleri düzenler, paketler ve ihtiyaç duyulan yerlere gönderilmek üzere hazırlar. Bir kargo merkezi gibi çalışır.', 'Üst üste dizilmiş yassı keseciklerden oluşur.', 'golgi.mp3', 0xe6b65d],
+  lysosome: ['Lizozom', 'Hücrede işe yaramayan veya parçalanması gereken maddeleri sindirir. Hücrenin temizliğine yardımcı olur.', 'İçinde maddeleri parçalayabilen özel enzimler bulunan küçük, zarla çevrili keseciklerdir.', 'lizozom.mp3', 0xd97886],
+  vacuole: ['Koful', 'Su, besin ve atık maddeleri depolar. Bitki hücresinde su depolayarak hücrenin dik ve canlı kalmasına da yardımcı olur.', 'Zarla çevrili bir keseciktir. Bitki hücresinde genellikle büyük, hayvan hücresinde ise daha küçük kofullar bulunur.', 'koful.mp3', 0x75aee8],
+  chloroplast: ['Kloroplast', 'Bitkilerin güneş ışığını kullanarak kendi besinlerini üretmesini sağlar. Bu olaya fotosentez denir.', 'Yeşil renk veren klorofil adlı maddeyi içerir. Çift zarla çevrilidir.', 'kloroplast.mp3', 0x78bd72],
+  ribosome: ['Ribozom', 'Hücrenin ihtiyaç duyduğu proteinleri üretir. Proteinler, hücrenin yapımı ve çalışması için gereklidir.', 'Çok küçük taneciklerdir. Sitoplazmada serbest hâlde veya endoplazmik retikulumun üzerinde bulunabilir.', 'ribozom.mp3', 0xe6b65d],
+  cytoplasm: ['Sitoplazma', 'Hücrenin içini doldurur. Organeller sitoplazmanın içinde bulunur ve hücredeki birçok olay burada gerçekleşir.', 'Jöleye benzeyen, büyük bölümü sudan oluşan bir sıvıdır.', 'sitoplazma.mp3', 0x78b6a8],
+  membrane: ['Hücre Zarı', 'Hücreyi dış ortamdan ayırır. Hangi maddelerin hücreye girip çıkacağını kontrol eder; böylece hücreyi korur.', 'Esnek ve ince bir yapıdır. Bazı maddelerin geçmesine izin verirken bazılarının geçişini engeller.', 'hucre-zari.mp3', 0x72c8c2],
+  cellwall: ['Hücre Duvarı', 'Bitki hücresine şekil verir, destek olur ve onu korur. Hücrenin daha dayanıklı olmasını sağlar.', 'Hücre zarının dışında bulunur. Bitkilerde çoğunlukla selüloz adı verilen maddeden yapılmıştır.', 'hucre-duvari.mp3', 0xc5a66c],
+  vesicle: ['Vezikül', 'Hücre içinde maddelerin taşınmasına yardımcı olur. Maddeleri bir yerden başka bir yere götüren küçük paketler gibi düşünülebilir.', 'İçinde madde taşıyan, zarla çevrili küçük keseciklerdir.', 'vezikul.mp3', 0x8ab6dc],
+  centriole: ['Sentrozom', 'Hayvan hücresinin bölünmesine yardımcı olur. Hücre bölünürken kromozomların doğru şekilde ayrılmasında görev alır.', 'Genellikle birbirine dik duran iki küçük silindir biçimli sentriyolden oluşur.', 'sentrozom.mp3', 0xd1a0dc]
 };
 
 const $ = s => document.querySelector(s);

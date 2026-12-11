@@ -184,39 +184,77 @@ function selectOrganelle(id) {
 
 
 function addPlantERAndGolgi(root) {
+  // Eklenen yapıları modelin gerçek ölçülerine göre yerleştir.
+  // Böylece GLB farklı koordinat ölçeğinde olsa da görünür kalırlar.
+  root.updateMatrixWorld(true);
+  const cellBounds = new THREE.Box3().setFromObject(root);
+  const cellSize = cellBounds.getSize(new THREE.Vector3());
+  const cellCenter = cellBounds.getCenter(new THREE.Vector3());
+  const largest = Math.max(cellSize.x, cellSize.y, cellSize.z) || 1;
+
+  let nucleusBounds = null;
+  root.traverse(object => {
+    if (object.isMesh && object.userData.organelleId === 'nucleus') {
+      const b = new THREE.Box3().setFromObject(object);
+      if (!nucleusBounds) nucleusBounds = b.clone();
+      else nucleusBounds.union(b);
+    }
+  });
+  const nucleusCenter = nucleusBounds
+    ? nucleusBounds.getCenter(new THREE.Vector3())
+    : cellCenter.clone();
+
   const erMaterial = new THREE.MeshStandardMaterial({
-    color: 0x58b9ad, roughness: 0.48, metalness: 0.02
+    color: 0x35c8b7, roughness: 0.42, metalness: 0.02,
+    emissive: 0x124c45, emissiveIntensity: 0.18
   });
   const golgiMaterial = new THREE.MeshStandardMaterial({
-    color: 0xe6b65d, roughness: 0.5, metalness: 0.02
+    color: 0xffc34d, roughness: 0.42, metalness: 0.02,
+    emissive: 0x593b0d, emissiveIntensity: 0.16
   });
 
-  const addOrganelleTube = (points, radius, material, id) => {
-    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, radius, 8, false), material.clone());
+  const addTube = (points, radius, material, id) => {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 10, false), material.clone());
     mesh.userData.organelleId = id;
     mesh.userData.originalMaterials = mesh.material.clone();
     root.add(mesh);
     pickMeshes.push(mesh);
   };
 
-  // Bitki hücresinde bulunması gereken ER, çekirdeğin yakınında kanal ağı olarak.
-  [
-    [[-0.235,0.125,-0.025],[-0.205,0.175,-0.015],[-0.155,0.18,0.005],[-0.12,0.145,0.02],[-0.145,0.105,0.035]],
-    [[-0.225,0.095,0.035],[-0.19,0.055,0.04],[-0.145,0.06,0.025],[-0.115,0.09,0.015]],
-    [[-0.205,0.15,0.055],[-0.17,0.205,0.045],[-0.125,0.195,0.035]]
-  ].forEach(points => addOrganelleTube(points, 0.009, erMaterial, 'er'));
+  const v = (x,y,z) => new THREE.Vector3(x,y,z);
+  const offset = largest * 0.105;
+  const erRadius = largest * 0.012;
+  // ER kanalları çekirdeğin çevresinde belirgin bir ağ oluşturur.
+  for (let ring = 0; ring < 3; ring++) {
+    const r = offset * (0.85 + ring * 0.42);
+    const z = nucleusCenter.z + largest * (ring - 1) * 0.018;
+    const pts = [];
+    for (let i = 0; i <= 12; i++) {
+      const a = (i / 12) * Math.PI * 1.65 + ring * 0.55;
+      pts.push(v(
+        nucleusCenter.x + Math.cos(a) * r,
+        nucleusCenter.y + Math.sin(a) * r * 0.72,
+        z + Math.sin(a * 2) * largest * 0.012
+      ));
+    }
+    addTube(pts, erRadius, erMaterial, 'er');
+  }
 
-  // Golgi: ER'nin yanında, birbirine paralel yassı kıvrımlı kesecikler.
-  for (let i = 0; i < 4; i++) {
-    const y = 0.085 + i * 0.018;
-    const z = 0.075 + i * 0.004;
-    addOrganelleTube(
-      [[-0.105,y,z],[-0.075,y+0.018,z],[-0.025,y+0.02,z], [0.015,y+0.006,z], [0.035,y-0.012,z]],
-      0.008,
-      golgiMaterial,
-      'golgi'
-    );
+  // Golgi, çekirdeğin yakınında ER'den ayrı, üst üste dizilmiş kıvrımlı kesecikler.
+  const gx = nucleusCenter.x + largest * 0.24;
+  const gy = nucleusCenter.y - largest * 0.10;
+  const gz = nucleusCenter.z + largest * 0.045;
+  for (let i = 0; i < 5; i++) {
+    const y = gy + (i - 2) * largest * 0.035;
+    const z = gz + Math.abs(i - 2) * largest * 0.006;
+    addTube([
+      v(gx - largest * 0.10, y, z),
+      v(gx - largest * 0.055, y + largest * 0.018, z),
+      v(gx, y + largest * 0.022, z),
+      v(gx + largest * 0.055, y + largest * 0.012, z),
+      v(gx + largest * 0.10, y - largest * 0.006, z)
+    ], largest * 0.012, golgiMaterial, 'golgi');
   }
 }
 

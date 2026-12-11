@@ -68,18 +68,24 @@ const MODEL_PATHS = {
 
 function organelleForNode(object, type) {
   const materials = Array.isArray(object.material) ? object.material : [object.material];
-  const names = materials.map(material => (material?.name || '').toLowerCase().replaceAll('_', ' ')).join(' ');
-  if (names.includes('nucleus') || names.includes('nucleoplasm') || names.includes('nucleolus')) return 'nucleus';
-  if (names.includes('mitochond')) return 'mitochondrion';
-  if (names.includes('endoplasmic reticulum') || names.includes(' er')) return 'er';
-  if (names.includes('golgi')) return 'golgi';
-  if (names.includes('lysosome')) return 'lysosome';
-  if (names.includes('vacuole')) return 'vacuole';
-  if (names.includes('chloroplast')) return 'chloroplast';
-  if (names.includes('ribosome')) return 'ribosome';
-  if (names.includes('cell membrane') || names.includes('plant membrane')) return 'membrane';
-  if (names.includes('cell wall')) return 'cellwall';
-  if (names.includes('cytoplasm')) return 'cytoplasm';
+  const names = materials
+    .map(material => (material?.name || '').toLowerCase().replace(/[_-]+/g, ' ').trim())
+    .filter(Boolean);
+  const nodeName = (object.name || '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+  const allNames = [...names, nodeName].join(' | ');
+
+  // Match the material labels used by the uploaded GLB models.
+  if (/\b(nucleus|nucleoplasm|nucleolus)\b/.test(allNames)) return 'nucleus';
+  if (/\bmitochondrion\b|\bmitochondria\b/.test(allNames)) return 'mitochondrion';
+  if (/\b(endoplasmic reticulum|er)\b/.test(allNames)) return 'er';
+  if (/\bgolgi\b/.test(allNames)) return 'golgi';
+  if (/\blysosome\b/.test(allNames)) return 'lysosome';
+  if (/\bvacuole\b/.test(allNames)) return 'vacuole';
+  if (/\bchloroplast\b/.test(allNames)) return 'chloroplast';
+  if (/\bribosome\b/.test(allNames)) return 'ribosome';
+  if (/\b(cell membrane|plant membrane)\b/.test(allNames)) return 'membrane';
+  if (/\bcell wall\b/.test(allNames)) return 'cellwall';
+  if (/\bcytoplasm\b/.test(allNames)) return 'cytoplasm';
   return null;
 }
 

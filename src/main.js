@@ -15,7 +15,7 @@ const O = {
   membrane: ['Hücre Zarı', 'Hücreyi dış ortamdan ayırır ve madde alışverişini düzenler.', 'Fosfolipit çift tabakası ve zar proteinlerinden oluşur.', 'hucre-zari.mp3', 0x72c8c2],
   cellwall: ['Hücre Duvarı', 'Bitki hücresine destek ve dayanıklılık sağlar.', 'Bitkilerde temel olarak selülozdan oluşan, hücre zarının dışındaki yapıdır.', 'hucre-duvari.mp3', 0xc5a66c],
   vesicle: ['Vezikül', 'Hücre içinde maddelerin taşınmasına yardımcı olur.', 'Hücre içinde taşınacak maddeleri çevreleyen küçük, zarla kaplı keseciktir.', 'vezikul.mp3', 0x8ab6dc],
-  centriole: ['Sentriyol', 'Hayvan hücresinde hücre bölünmesi sırasında görev alır.', 'Mikrotübüllerden oluşan silindirik bir yapıdır; genellikle çift hâlinde bulunur.', 'sentriyol.mp3', 0xd1a0dc]
+  centriole: ['Sentrozom', 'Hayvan hücresinde hücre bölünmesinde görev alır ve iğ ipliklerinin düzenlenmesine yardımcı olur.', 'Genellikle birbirine dik konumlanmış iki sentriyolden oluşur.', 'sentriyol.mp3', 0xd1a0dc]
 };
 
 const $ = s => document.querySelector(s);

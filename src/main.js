@@ -5,7 +5,7 @@ import './style.css';
 const O = {
   nucleus: ['Çekirdek', 'Hücrenin yönetim merkezidir. DNA’yı taşır ve hücresel faaliyetleri kontrol eder.', 'Çift katlı çekirdek zarı, porlar, kromatin ve çekirdekçikten oluşur.', 'cekirdek.mp3', 0x9b78df],
   mitochondrion: ['Mitokondri', 'Hücresel solunumla ATP üretiminde görev alır.', 'Çift zarlıdır; iç zarı krista adı verilen kıvrımları oluşturur.', 'mitokondri.mp3', 0xe58b55],
-  er: ['Endoplazmik Retikulum', 'Hücre içinde madde taşınmasında görev alır. Granüllü ER proteinlerle, granülsüz ER lipitlerle ilişkilidir.', 'Hücre içinde uzanan kanal ve keseciklerden oluşan zar sistemidir.', 'endoplazmik-retikulum.mp3', 0x65b8ad],
+  er: ['Endoplazmik Retikulum', 'Hücre içinde madde taşınmasında görev alır. Granüllü ER proteinlerle, granülsüz ER lipitlerle ilişkilidir.', 'Hücre içinde uzanan kanal ve keseciklerden oluşan zar sistemidir.', 'er.mp3', 0x65b8ad],
   golgi: ['Golgi Aygıtı', 'Protein ve lipitleri işler, sınıflandırır ve paketler.', 'Üst üste dizilmiş yassı zar keseciklerinden oluşur.', 'golgi.mp3', 0xe6b65d],
   lysosome: ['Lizozom', 'Hücre içi sindirimde görev alır.', 'Sindirim enzimleri taşıyan tek zarlı keseciktir.', 'lizozom.mp3', 0xd97886],
   vacuole: ['Koful', 'Su, besin ve atık maddelerin depolanmasına yardımcı olur.', 'Tek zarlı keseciktir. Bitki hücresinde genellikle büyük merkezi koful bulunur.', 'koful.mp3', 0x75aee8],
@@ -15,7 +15,7 @@ const O = {
   membrane: ['Hücre Zarı', 'Hücreyi dış ortamdan ayırır ve madde alışverişini düzenler.', 'Fosfolipit çift tabakası ve zar proteinlerinden oluşur.', 'hucre-zari.mp3', 0x72c8c2],
   cellwall: ['Hücre Duvarı', 'Bitki hücresine destek ve dayanıklılık sağlar.', 'Bitkilerde temel olarak selülozdan oluşan, hücre zarının dışındaki yapıdır.', 'hucre-duvari.mp3', 0xc5a66c],
   vesicle: ['Vezikül', 'Hücre içinde maddelerin taşınmasına yardımcı olur.', 'Hücre içinde taşınacak maddeleri çevreleyen küçük, zarla kaplı keseciktir.', 'vezikul.mp3', 0x8ab6dc],
-  centriole: ['Sentrozom', 'Hayvan hücresinde hücre bölünmesinde görev alır ve iğ ipliklerinin düzenlenmesine yardımcı olur.', 'Genellikle birbirine dik konumlanmış iki sentriyolden oluşur.', 'sentriyol.mp3', 0xd1a0dc]
+  centriole: ['Sentrozom', 'Hayvan hücresinde hücre bölünmesinde görev alır ve iğ ipliklerinin düzenlenmesine yardımcı olur.', 'Genellikle birbirine dik konumlanmış iki sentriyolden oluşur.', 'sentrozom.mp3', 0xd1a0dc]
 };
 
 const $ = s => document.querySelector(s);
@@ -148,6 +148,7 @@ function selectOrganelle(id) {
   player.pause();
   player.removeAttribute('src');
   player.load();
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   $('#play').disabled = true;
   $('#stop').disabled = true;
   activeId = id;
@@ -168,7 +169,8 @@ function selectOrganelle(id) {
   const [name, role, structure, file] = O[id];
   $('#status').textContent = 'SEÇİLDİ';
   $('#details').innerHTML = `<h2>${name}</h2><label>GÖREVİ</label><p>${role}</p><label>YAPISI</label><p>${structure}</p>`;
-  $('#transcript').textContent = role + ' ' + structure;
+  const transcript = role + ' ' + structure;
+  $('#transcript').textContent = transcript;
   $('#audio-status').textContent = 'Ses kaydı aranıyor…';
   player.src = import.meta.env.BASE_URL + 'audio/' + file;
   player.load();
@@ -178,10 +180,13 @@ function selectOrganelle(id) {
     $('#stop').disabled = false;
   };
   player.onerror = () => {
-    $('#audio-status').textContent = 'Ses kaydı henüz eklenmedi.';
+    // If a recording has not been uploaded yet, read the organelle text aloud
+    // using the browser's Turkish speech voice instead of leaving dead controls.
+    $('#audio-status').textContent = 'Kayıt henüz yüklenmemiş; tanıtım metni seslendirilebilir.';
+    $('#play').disabled = !('speechSynthesis' in window);
+    $('#stop').disabled = !('speechSynthesis' in window);
   };
 }
-
 
 function addPlantERAndGolgi(root) {
   // This function runs AFTER the GLB has been scaled and centered.

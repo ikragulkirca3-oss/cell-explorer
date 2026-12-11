@@ -50,7 +50,7 @@ function shell(plant){
   frame.scale.set(1,1,.82);group.add(frame);
   // Hücre duvarının seçilebilir köşe/kenar parçaları
   const wall=mesh('cellwall',new THREE.BoxGeometry(5.1,5.1,3.35),[0,0,0],[1,1,.82],[0,0,0],{opacity:.055,roughness:.8,color:0xd0b27b});
-  wall.material.depthWrite=false;
+  wall.material.depthWrite=false;wall.userData.id='cellwall';hits=hits.filter(h=>h!==wall);
  }
 }
 function build(type){

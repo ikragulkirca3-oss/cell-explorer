@@ -184,77 +184,78 @@ function selectOrganelle(id) {
 
 
 function addPlantERAndGolgi(root) {
-  // Eklenen yapıları modelin gerçek ölçülerine göre yerleştir.
-  // Böylece GLB farklı koordinat ölçeğinde olsa da görünür kalırlar.
+  // This function runs AFTER the GLB has been scaled and centered.
+  // Add the new organelles as siblings in modelGroup so their coordinates
+  // are in the same normalized space as the visible cell model.
   root.updateMatrixWorld(true);
   const cellBounds = new THREE.Box3().setFromObject(root);
   const cellSize = cellBounds.getSize(new THREE.Vector3());
   const cellCenter = cellBounds.getCenter(new THREE.Vector3());
-  const largest = Math.max(cellSize.x, cellSize.y, cellSize.z) || 1;
+  const largest = Math.max(cellSize.x, cellSize.y, cellSize.z, 0.001);
 
   let nucleusBounds = null;
   root.traverse(object => {
-    if (object.isMesh && object.userData.organelleId === 'nucleus') {
-      const b = new THREE.Box3().setFromObject(object);
-      if (!nucleusBounds) nucleusBounds = b.clone();
-      else nucleusBounds.union(b);
-    }
+    if (!object.isMesh || object.userData.organelleId !== 'nucleus') return;
+    const b = new THREE.Box3().setFromObject(object);
+    if (!nucleusBounds) nucleusBounds = b.clone();
+    else nucleusBounds.union(b);
   });
-  const nucleusCenter = nucleusBounds
+  const n = nucleusBounds
     ? nucleusBounds.getCenter(new THREE.Vector3())
     : cellCenter.clone();
 
   const erMaterial = new THREE.MeshStandardMaterial({
-    color: 0x35c8b7, roughness: 0.42, metalness: 0.02,
-    emissive: 0x124c45, emissiveIntensity: 0.18
+    color: 0x31e0c8, emissive: 0x087568, emissiveIntensity: 0.65,
+    roughness: 0.32, metalness: 0.02, depthTest: false
   });
   const golgiMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffc34d, roughness: 0.42, metalness: 0.02,
-    emissive: 0x593b0d, emissiveIntensity: 0.16
+    color: 0xffc34d, emissive: 0x805000, emissiveIntensity: 0.55,
+    roughness: 0.34, metalness: 0.02, depthTest: false
   });
 
   const addTube = (points, radius, material, id) => {
     const curve = new THREE.CatmullRomCurve3(points);
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 10, false), material.clone());
+    const mesh = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 48, radius, 12, false),
+      material.clone()
+    );
     mesh.userData.organelleId = id;
     mesh.userData.originalMaterials = mesh.material.clone();
-    root.add(mesh);
+    mesh.renderOrder = 20;
+    modelGroup.add(mesh);
     pickMeshes.push(mesh);
   };
 
-  const v = (x,y,z) => new THREE.Vector3(x,y,z);
-  const offset = largest * 0.105;
-  const erRadius = largest * 0.012;
-  // ER kanalları çekirdeğin çevresinde belirgin bir ağ oluşturur.
+  // ER: clearly visible folded channels surrounding the nucleus.
+  const rx = largest * 0.19;
+  const ry = largest * 0.135;
   for (let ring = 0; ring < 3; ring++) {
-    const r = offset * (0.85 + ring * 0.42);
-    const z = nucleusCenter.z + largest * (ring - 1) * 0.018;
-    const pts = [];
-    for (let i = 0; i <= 12; i++) {
-      const a = (i / 12) * Math.PI * 1.65 + ring * 0.55;
-      pts.push(v(
-        nucleusCenter.x + Math.cos(a) * r,
-        nucleusCenter.y + Math.sin(a) * r * 0.72,
-        z + Math.sin(a * 2) * largest * 0.012
+    const points = [];
+    for (let i = 0; i <= 28; i++) {
+      const a = (i / 28) * Math.PI * 1.78 + ring * 0.42;
+      points.push(new THREE.Vector3(
+        n.x + Math.cos(a) * rx * (0.72 + ring * 0.18),
+        n.y + Math.sin(a) * ry * (0.72 + ring * 0.18),
+        n.z + largest * (0.10 + ring * 0.025)
       ));
     }
-    addTube(pts, erRadius, erMaterial, 'er');
+    addTube(points, largest * 0.014, erMaterial, 'er');
   }
 
-  // Golgi, çekirdeğin yakınında ER'den ayrı, üst üste dizilmiş kıvrımlı kesecikler.
-  const gx = nucleusCenter.x + largest * 0.24;
-  const gy = nucleusCenter.y - largest * 0.10;
-  const gz = nucleusCenter.z + largest * 0.045;
+  // Golgi: separate stack of curved flattened sacs beside the nucleus.
+  const gx = n.x + largest * 0.28;
+  const gy = n.y - largest * 0.16;
+  const gz = n.z + largest * 0.17;
   for (let i = 0; i < 5; i++) {
-    const y = gy + (i - 2) * largest * 0.035;
-    const z = gz + Math.abs(i - 2) * largest * 0.006;
+    const y = gy + (i - 2) * largest * 0.045;
+    const z = gz + Math.abs(i - 2) * largest * 0.008;
     addTube([
-      v(gx - largest * 0.10, y, z),
-      v(gx - largest * 0.055, y + largest * 0.018, z),
-      v(gx, y + largest * 0.022, z),
-      v(gx + largest * 0.055, y + largest * 0.012, z),
-      v(gx + largest * 0.10, y - largest * 0.006, z)
-    ], largest * 0.012, golgiMaterial, 'golgi');
+      new THREE.Vector3(gx - largest * 0.12, y, z),
+      new THREE.Vector3(gx - largest * 0.07, y + largest * 0.025, z),
+      new THREE.Vector3(gx, y + largest * 0.03, z),
+      new THREE.Vector3(gx + largest * 0.07, y + largest * 0.018, z),
+      new THREE.Vector3(gx + largest * 0.12, y - largest * 0.01, z)
+    ], largest * 0.014, golgiMaterial, 'golgi');
   }
 }
 
@@ -396,11 +397,11 @@ function loadCellModel(type) {
         : object.material.clone();
       pickMeshes.push(object);
     });
-    if (type === 'plant') addPlantERAndGolgi(root);
     if (type === 'animal') addAnimalVacuole(root);
     addRibosomePickTargets(root);
     setModelScaleAndCenter(root);
     modelGroup.add(root);
+    if (type === 'plant') addPlantERAndGolgi(root);
     $('#status').textContent = 'MODEL HAZIR';
     if (pickMeshes.length === 0) {
       showModelError('Model açıldı ancak seçilebilir organel bulunamadı.');

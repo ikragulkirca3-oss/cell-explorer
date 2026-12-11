@@ -55,6 +55,7 @@ const pointer = new THREE.Vector2();
 let pickMeshes = [];
 let currentType = 'animal';
 let activeId = null;
+let useSpeechFallback = false;
 let drag = false;
 let down = null;
 let lastX = 0;
@@ -146,6 +147,7 @@ function applySelectionAppearance(id) {
 function selectOrganelle(id) {
   const player = $('#player');
   player.pause();
+  useSpeechFallback = false;
   player.removeAttribute('src');
   player.load();
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -182,6 +184,7 @@ function selectOrganelle(id) {
   player.onerror = () => {
     // If a recording has not been uploaded yet, read the organelle text aloud
     // using the browser's Turkish speech voice instead of leaving dead controls.
+    useSpeechFallback = true;
     $('#audio-status').textContent = 'Kayıt henüz yüklenmemiş; tanıtım metni seslendirilebilir.';
     $('#play').disabled = !('speechSynthesis' in window);
     $('#stop').disabled = !('speechSynthesis' in window);
@@ -485,11 +488,21 @@ $('#reset').addEventListener('click', () => {
   rotY = 0.25;
   camera.position.set(0, 0, 7.8);
 });
-$('#play').addEventListener('click', () => $('#player').play());
+$('#play').addEventListener('click', () => {
+  if (useSpeechFallback && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance($('#transcript').textContent);
+    utterance.lang = 'tr-TR';
+    window.speechSynthesis.speak(utterance);
+    return;
+  }
+  $('#player').play();
+});
 $('#stop').addEventListener('click', () => {
   const player = $('#player');
   player.pause();
   player.currentTime = 0;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 });
 
 loadCellModel('animal');

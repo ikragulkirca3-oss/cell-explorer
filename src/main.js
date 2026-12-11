@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import './style.css';
 
 const O = {
@@ -63,22 +62,24 @@ let rotY = 0.25;
 let loadToken = 0;
 
 const MODEL_PATHS = {
-  animal: 'models/animal-cell-cutaway-model.glb',
-  plant: 'models/plant-cell-cutaway-model.glb'
+  animal: 'models/animal-cell.glb',
+  plant: 'models/plant-cell.glb'
 };
 
-function organelleForNode(name, type) {
-  const n = (name || '').toLowerCase().replaceAll('_', ' ');
-  if (n.includes('nucleus') || n.includes('çekirdek')) return 'nucleus';
-  if (n.includes('mitochond')) return 'mitochondrion';
-  if (n.includes('endoplasmic reticulum')) return 'er';
-  if (n.includes('golgi')) return 'golgi';
-  if (n.includes('lysosome')) return 'lysosome';
-  if (n.includes('vacuole')) return 'vacuole';
-  if (n.includes('chloroplast')) return 'chloroplast';
-  if (n.includes('cell membrane')) return 'membrane';
-  if (n.includes('cell wall')) return 'cellwall';
-  if (n.includes('cytoplasm')) return 'cytoplasm';
+function organelleForNode(object, type) {
+  const materials = Array.isArray(object.material) ? object.material : [object.material];
+  const names = materials.map(material => (material?.name || '').toLowerCase().replaceAll('_', ' ')).join(' ');
+  if (names.includes('nucleus') || names.includes('nucleoplasm') || names.includes('nucleolus')) return 'nucleus';
+  if (names.includes('mitochond')) return 'mitochondrion';
+  if (names.includes('endoplasmic reticulum') || names.includes(' er')) return 'er';
+  if (names.includes('golgi')) return 'golgi';
+  if (names.includes('lysosome')) return 'lysosome';
+  if (names.includes('vacuole')) return 'vacuole';
+  if (names.includes('chloroplast')) return 'chloroplast';
+  if (names.includes('ribosome')) return 'ribosome';
+  if (names.includes('cell membrane') || names.includes('plant membrane')) return 'membrane';
+  if (names.includes('cell wall')) return 'cellwall';
+  if (names.includes('cytoplasm')) return 'cytoplasm';
   return null;
 }
 
@@ -96,7 +97,7 @@ function setModelScaleAndCenter(root) {
 
 function availableOrganelleIds(type) {
   return type === 'plant'
-    ? ['nucleus', 'mitochondrion', 'er', 'golgi', 'vacuole', 'chloroplast', 'ribosome', 'cytoplasm', 'membrane', 'cellwall']
+    ? ['nucleus', 'mitochondrion', 'vacuole', 'chloroplast', 'ribosome', 'cytoplasm', 'membrane', 'cellwall']
     : ['nucleus', 'mitochondrion', 'er', 'golgi', 'lysosome', 'ribosome', 'cytoplasm', 'membrane'];
 }
 
@@ -109,100 +110,7 @@ function renderOrganelleList(type) {
   });
 }
 
-function addSupplementaryOrganelles(root, type) {
-  const addMesh = (id, geometry, material, position, name, scale = null) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(...position);
-    if (scale) mesh.scale.set(...scale);
-    mesh.name = name;
-    mesh.userData.organelleId = id;
-    mesh.userData.originalMaterials = mesh.material.clone();
-    root.add(mesh);
-    pickMeshes.push(mesh);
-    return mesh;
-  };
 
-  // Plant cells need a visible inner membrane just inside the cell wall.
-  if (type === 'plant') {
-    const membrane = addMesh(
-      'membrane',
-      new RoundedBoxGeometry(0.142, 0.073, 0.082, 4, 0.008),
-      new THREE.MeshPhysicalMaterial({
-        color: 0x65cdb8, roughness: 0.38, transparent: true,
-        opacity: 0.045, side: THREE.DoubleSide, depthWrite: false
-      }),
-      [0, 0.05, 0],
-      'Added Cell membrane'
-    );
-  }
-
-  // Add the plant-cell ER because it is not part of the supplied model.
-  if (type === 'plant') {
-    const erMaterial = new THREE.MeshStandardMaterial({ color: 0x4eaaa5, roughness: 0.48 });
-    const paths = [
-      [[-.026,.064,.022],[-.018,.071,.025],[-.006,.071,.022],[.006,.065,.02],[.012,.057,.018]],
-      [[-.03,.05,.02],[-.022,.043,.022],[-.01,.041,.024],[.002,.046,.023],[.01,.052,.02]],
-      [[-.025,.075,.012],[-.015,.08,.009],[-.003,.078,.012],[.008,.073,.014]]
-    ];
-    paths.forEach((points, i) => {
-      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-      const tube = addMesh(
-        'er',
-        new THREE.TubeGeometry(curve, 32, 0.0019, 8, false),
-        erMaterial.clone(),
-        [0, 0, 0],
-        'Added Endoplasmic reticulum ' + i
-      );
-    });
-  }
-
-  // Replace the tiny animal-model Golgi stack with a larger, clearly visible
-  // stack placed beside the ER and below/right of the nucleus.
-  const golgiMaterial = new THREE.MeshStandardMaterial({ color: 0xe3ad58, roughness: 0.48 });
-  const golgiCenter = type === 'animal' ? [0.046, 0.063, 0.025] : [0.018, 0.025, 0.03];
-  for (let i = 0; i < 5; i++) {
-    const offset = i - 2;
-    const x = golgiCenter[0] + Math.abs(offset) * 0.0015;
-    const y = golgiCenter[1] + offset * 0.0042;
-    const z = golgiCenter[2] + Math.cos(i * 0.55) * 0.001;
-    addMesh(
-      'golgi',
-      new THREE.SphereGeometry(1, 24, 14),
-      golgiMaterial.clone(),
-      [x, y, z],
-      'Added Golgi stack ' + i,
-      [0.0135 - Math.abs(offset) * 0.0008, 0.0022, 0.007]
-    );
-  }
-
-  // Ribosomes are attached to ER surfaces, rather than scattered as floating
-  // beads. Sample real vertices from the ER meshes and place each bead there.
-  root.updateMatrixWorld(true);
-  const erMeshes = [];
-  root.traverse(object => {
-    if (object.isMesh && /endoplasmic reticulum/i.test(object.name)) erMeshes.push(object);
-  });
-  const ribosomeMaterialA = new THREE.MeshStandardMaterial({ color: 0xd7a45e, roughness: 0.58 });
-  const ribosomeMaterialB = new THREE.MeshStandardMaterial({ color: 0xf0c978, roughness: 0.58 });
-  let ribosomeIndex = 0;
-  erMeshes.forEach((erMesh, meshIndex) => {
-    const positions = erMesh.geometry?.attributes?.position;
-    if (!positions || positions.count < 1) return;
-    const count = Math.min(7, Math.max(3, Math.floor(positions.count / 18)));
-    for (let i = 0; i < count; i++) {
-      const vertexIndex = Math.floor((i + 0.5) * positions.count / count);
-      const point = new THREE.Vector3().fromBufferAttribute(positions, vertexIndex);
-      point.applyMatrix4(erMesh.matrixWorld);
-      const bead = addMesh(
-        'ribosome',
-        new THREE.SphereGeometry(0.00145, 10, 8),
-        (ribosomeIndex++ % 2) ? ribosomeMaterialA.clone() : ribosomeMaterialB.clone(),
-        point.toArray(),
-        'Ribosome attached to ER ' + meshIndex + '-' + i
-      );
-    }
-  });
-}
 function clearSelectionAppearance() {
   modelGroup.traverse(object => {
     if (!object.isMesh || !object.userData.originalMaterials) return;
@@ -295,19 +203,14 @@ function loadCellModel(type) {
     const root = gltf.scene;
     root.traverse(object => {
       if (!object.isMesh) return;
-      const id = organelleForNode(object.name, type);
+      const id = organelleForNode(object, type);
       if (!id) return;
-      if (type === 'animal' && id === 'golgi') {
-        object.visible = false;
-        return;
-      }
       object.userData.organelleId = id;
       object.userData.originalMaterials = Array.isArray(object.material)
         ? object.material.map(material => material.clone())
         : object.material.clone();
       pickMeshes.push(object);
     });
-    addSupplementaryOrganelles(root, type);
     setModelScaleAndCenter(root);
     modelGroup.add(root);
     $('#status').textContent = 'MODEL HAZIR';

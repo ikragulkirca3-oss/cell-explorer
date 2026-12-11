@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import './style.css';
 
 const O = {
@@ -109,93 +110,99 @@ function renderOrganelleList(type) {
 }
 
 function addSupplementaryOrganelles(root, type) {
-  const addSphere = (id, position, radius, color) => {
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(radius, 14, 10),
-      new THREE.MeshStandardMaterial({ color, roughness: 0.58 })
-    );
+  const addMesh = (id, geometry, material, position, name, scale = null) => {
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(...position);
-    mesh.name = 'Added ' + O[id][0];
+    if (scale) mesh.scale.set(...scale);
+    mesh.name = name;
     mesh.userData.organelleId = id;
     mesh.userData.originalMaterials = mesh.material.clone();
     root.add(mesh);
     pickMeshes.push(mesh);
+    return mesh;
   };
 
-  // Ribosomes are shown as tiny beads: some free in the cytoplasm and
-  // others attached along the endoplasmic-reticulum surfaces.
-  const freeDots = type === 'plant'
-    ? [[-.052,.025,.018],[.062,.027,-.012],[.063,.078,.024],[-.056,.069,.025],[.025,.02,.03],[.067,.057,-.025]]
-    : [[-.052,.079,.006],[-.031,.052,.038],[.039,.073,.025],[.054,.091,-.012],[-.052,.061,-.018],[.061,.058,.008]];
-  freeDots.forEach((p,i) => addSphere('ribosome', p, 0.00165, i % 2 ? 0xd7a45e : 0xf0c978));
-
-  const erMeshes = [];
-  root.traverse(object => {
-    if (object.isMesh && /endoplasmic reticulum/i.test(object.name)) erMeshes.push(object);
-  });
+  // Plant cells need a visible inner membrane just inside the cell wall.
   if (type === 'plant') {
-    // The plant ER is created below; place beads along its visible curves.
-    const erRibosomePoints = [
-      [-.025,.064,.024],[-.016,.071,.027],[-.005,.071,.024],[.006,.065,.022],
-      [-.028,.05,.022],[-.018,.043,.024],[-.006,.041,.026],[.004,.046,.025],
-      [-.022,.075,.014],[-.012,.08,.011],[0,.078,.014]
-    ];
-    erRibosomePoints.forEach((p,i) => addSphere('ribosome', p, 0.00145, i % 2 ? 0xd7a45e : 0xf0c978));
-  } else {
-    erMeshes.forEach((mesh, meshIndex) => {
-      const bounds = new THREE.Box3().setFromObject(mesh);
-      const min = bounds.min, max = bounds.max;
-      for (let i = 0; i < 5; i++) {
-        const x = min.x + (max.x - min.x) * ((i + 1) / 6);
-        addSphere('ribosome', [x, max.y + 0.0012, (min.z + max.z) / 2], 0.0015,
-          (i + meshIndex) % 2 ? 0xd7a45e : 0xf0c978);
-      }
-    });
+    const membrane = addMesh(
+      'membrane',
+      new RoundedBoxGeometry(0.142, 0.073, 0.082, 4, 0.008),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x65cdb8, roughness: 0.38, transparent: true,
+        opacity: 0.045, side: THREE.DoubleSide, depthWrite: false
+      }),
+      [0, 0.05, 0],
+      'Added Cell membrane'
+    );
   }
 
+  // Add the plant-cell ER because it is not part of the supplied model.
   if (type === 'plant') {
-    // An inner, translucent cell membrane, inside the cell wall.
-    const membrane = new THREE.Mesh(
-      new THREE.BoxGeometry(0.142, 0.073, 0.082),
-      new THREE.MeshPhysicalMaterial({ color: 0x65cdb8, roughness: 0.35, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false })
-    );
-    membrane.position.set(0, 0.05, 0);
-    membrane.name = 'Added Cell membrane';
-    membrane.userData.organelleId = 'membrane';
-    membrane.userData.originalMaterials = membrane.material.clone();
-    root.add(membrane);
-    pickMeshes.push(membrane);
-
-    // Plant-cell ER and Golgi were absent from the downloaded model.
     const erMaterial = new THREE.MeshStandardMaterial({ color: 0x4eaaa5, roughness: 0.48 });
     const paths = [
       [[-.026,.064,.022],[-.018,.071,.025],[-.006,.071,.022],[.006,.065,.02],[.012,.057,.018]],
       [[-.03,.05,.02],[-.022,.043,.022],[-.01,.041,.024],[.002,.046,.023],[.01,.052,.02]],
       [[-.025,.075,.012],[-.015,.08,.009],[-.003,.078,.012],[.008,.073,.014]]
     ];
-    paths.forEach((points,i) => {
+    paths.forEach((points, i) => {
       const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.0017, 7, false), erMaterial.clone());
-      tube.name = 'Added Endoplasmic reticulum ' + i;
-      tube.userData.organelleId = 'er';
-      tube.userData.originalMaterials = tube.material.clone();
-      root.add(tube);
-      pickMeshes.push(tube);
+      const tube = addMesh(
+        'er',
+        new THREE.TubeGeometry(curve, 32, 0.0019, 8, false),
+        erMaterial.clone(),
+        [0, 0, 0],
+        'Added Endoplasmic reticulum ' + i
+      );
     });
-    const golgiMaterial = new THREE.MeshStandardMaterial({ color: 0xe3ad58, roughness: 0.48 });
-    for (let i=0;i<4;i++) {
-      const sac = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), golgiMaterial.clone());
-      sac.scale.set(0.0115 - i*0.0008, 0.0018, 0.0065 - i*0.00035);
-      sac.position.set(0.041 + Math.sin(i*0.45)*0.0018, 0.022 + i*0.0035, 0.018);
-      sac.name = 'Added Golgi sac ' + i;
-      sac.userData.organelleId = 'golgi';
-      sac.userData.originalMaterials = sac.material.clone();
-      root.add(sac);
-      pickMeshes.push(sac);
-    }
   }
-}
 
+  // Replace the tiny animal-model Golgi stack with a larger, clearly visible
+  // stack placed beside the ER and below/right of the nucleus.
+  const golgiMaterial = new THREE.MeshStandardMaterial({ color: 0xe3ad58, roughness: 0.48 });
+  const golgiCenter = type === 'animal' ? [0.046, 0.063, 0.025] : [0.018, 0.025, 0.03];
+  for (let i = 0; i < 5; i++) {
+    const offset = i - 2;
+    const x = golgiCenter[0] + Math.abs(offset) * 0.0015;
+    const y = golgiCenter[1] + offset * 0.0042;
+    const z = golgiCenter[2] + Math.cos(i * 0.55) * 0.001;
+    addMesh(
+      'golgi',
+      new THREE.SphereGeometry(1, 24, 14),
+      golgiMaterial.clone(),
+      [x, y, z],
+      'Added Golgi stack ' + i,
+      [0.0135 - Math.abs(offset) * 0.0008, 0.0022, 0.007]
+    );
+  }
+
+  // Ribosomes are attached to ER surfaces, rather than scattered as floating
+  // beads. Sample real vertices from the ER meshes and place each bead there.
+  root.updateMatrixWorld(true);
+  const erMeshes = [];
+  root.traverse(object => {
+    if (object.isMesh && /endoplasmic reticulum/i.test(object.name)) erMeshes.push(object);
+  });
+  const ribosomeMaterialA = new THREE.MeshStandardMaterial({ color: 0xd7a45e, roughness: 0.58 });
+  const ribosomeMaterialB = new THREE.MeshStandardMaterial({ color: 0xf0c978, roughness: 0.58 });
+  let ribosomeIndex = 0;
+  erMeshes.forEach((erMesh, meshIndex) => {
+    const positions = erMesh.geometry?.attributes?.position;
+    if (!positions || positions.count < 1) return;
+    const count = Math.min(7, Math.max(3, Math.floor(positions.count / 18)));
+    for (let i = 0; i < count; i++) {
+      const vertexIndex = Math.floor((i + 0.5) * positions.count / count);
+      const point = new THREE.Vector3().fromBufferAttribute(positions, vertexIndex);
+      point.applyMatrix4(erMesh.matrixWorld);
+      const bead = addMesh(
+        'ribosome',
+        new THREE.SphereGeometry(0.00145, 10, 8),
+        (ribosomeIndex++ % 2) ? ribosomeMaterialA.clone() : ribosomeMaterialB.clone(),
+        point.toArray(),
+        'Ribosome attached to ER ' + meshIndex + '-' + i
+      );
+    }
+  });
+}
 function clearSelectionAppearance() {
   modelGroup.traverse(object => {
     if (!object.isMesh || !object.userData.originalMaterials) return;
@@ -290,6 +297,10 @@ function loadCellModel(type) {
       if (!object.isMesh) return;
       const id = organelleForNode(object.name, type);
       if (!id) return;
+      if (type === 'animal' && id === 'golgi') {
+        object.visible = false;
+        return;
+      }
       object.userData.organelleId = id;
       object.userData.originalMaterials = Array.isArray(object.material)
         ? object.material.map(material => material.clone())

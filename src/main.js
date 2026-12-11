@@ -106,7 +106,7 @@ function setModelScaleAndCenter(root) {
 function availableOrganelleIds(type) {
   return type === 'plant'
     ? ['nucleus', 'mitochondrion', 'vacuole', 'chloroplast', 'er', 'golgi', 'ribosome', 'cytoplasm', 'membrane', 'cellwall']
-    : ['nucleus', 'mitochondrion', 'er', 'golgi', 'lysosome', 'vesicle', 'centriole', 'ribosome', 'cytoplasm', 'membrane'];
+    : ['nucleus', 'mitochondrion', 'er', 'golgi', 'lysosome', 'vacuole', 'vesicle', 'centriole', 'ribosome', 'cytoplasm', 'membrane'];
 }
 
 function renderOrganelleList(type) {
@@ -220,6 +220,35 @@ function addPlantERAndGolgi(root) {
   }
 }
 
+function addAnimalVacuole(root) {
+  // Hayvan hücresine küçük, zarla çevrili bir koful ekle.
+  // Konumu modelin kendi sınırlarından hesaplanır; mevcut organeller taşınmaz.
+  const bounds = new THREE.Box3().setFromObject(root);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const largest = Math.max(size.x, size.y, size.z) || 1;
+
+  const geometry = new THREE.SphereGeometry(1, 24, 18);
+  const material = new THREE.MeshStandardMaterial({
+    color: 0x75aee8,
+    roughness: 0.32,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0.88
+  });
+  const vacuole = new THREE.Mesh(geometry, material);
+  vacuole.scale.set(size.x * 0.075, size.y * 0.065, size.z * 0.075);
+  vacuole.position.set(
+    center.x + size.x * 0.27,
+    center.y - size.y * 0.19,
+    center.z + size.z * 0.08
+  );
+  vacuole.userData.organelleId = 'vacuole';
+  vacuole.userData.originalMaterials = material.clone();
+  root.add(vacuole);
+  pickMeshes.push(vacuole);
+}
+
 function addRibosomePickTargets(root) {
   const sources = [];
   root.traverse(object => {
@@ -330,6 +359,7 @@ function loadCellModel(type) {
       pickMeshes.push(object);
     });
     if (type === 'plant') addPlantERAndGolgi(root);
+    if (type === 'animal') addAnimalVacuole(root);
     addRibosomePickTargets(root);
     setModelScaleAndCenter(root);
     modelGroup.add(root);

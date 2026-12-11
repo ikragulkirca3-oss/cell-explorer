@@ -170,7 +170,7 @@ function selectOrganelle(id) {
 
   const [name, role, structure, file] = O[id];
   $('#status').textContent = 'SEÇİLDİ';
-  $('#details').innerHTML = `<h2>${name}</h2><label>GÖREVİ</label><p>${role}</p><label>YAPISI</label><p>${structure}</p>`;
+  $('#details').innerHTML = `<h2>${name}</h2><label>NE İŞE YARAR?</label><p>${role}</p><label>NASIL BİR YAPISI VAR?</label><p>${structure}</p>`;
   const transcript = role + ' ' + structure;
   $('#transcript').textContent = transcript;
   $('#audio-status').textContent = 'Ses kaydı aranıyor…';

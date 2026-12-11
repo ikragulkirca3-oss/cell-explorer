@@ -13,7 +13,9 @@ const O = {
   ribosome: ['Ribozom', 'Protein sentezinin gerçekleştiği yapıdır.', 'Zarla çevrili değildir; büyük ve küçük alt birimlerden oluşur.', 'ribozom.mp3', 0xe6b65d],
   cytoplasm: ['Sitoplazma', 'Organellerin bulunduğu, hücre içini dolduran ve birçok yaşamsal tepkimenin gerçekleştiği bölgedir.', 'Büyük oranda sudan oluşan jel benzeri hücre içi ortamdır.', 'sitoplazma.mp3', 0x78b6a8],
   membrane: ['Hücre Zarı', 'Hücreyi dış ortamdan ayırır ve madde alışverişini düzenler.', 'Fosfolipit çift tabakası ve zar proteinlerinden oluşur.', 'hucre-zari.mp3', 0x72c8c2],
-  cellwall: ['Hücre Duvarı', 'Bitki hücresine destek ve dayanıklılık sağlar.', 'Bitkilerde temel olarak selülozdan oluşan, hücre zarının dışındaki yapıdır.', 'hucre-duvari.mp3', 0xc5a66c]
+  cellwall: ['Hücre Duvarı', 'Bitki hücresine destek ve dayanıklılık sağlar.', 'Bitkilerde temel olarak selülozdan oluşan, hücre zarının dışındaki yapıdır.', 'hucre-duvari.mp3', 0xc5a66c],
+  vesicle: ['Vezikül', 'Hücre içinde maddelerin taşınmasına yardımcı olur.', 'Hücre içinde taşınacak maddeleri çevreleyen küçük, zarla kaplı keseciktir.', 'vezikul.mp3', 0x8ab6dc],
+  centriole: ['Sentriyol', 'Hayvan hücresinde hücre bölünmesi sırasında görev alır.', 'Mikrotübüllerden oluşan silindirik bir yapıdır; genellikle çift hâlinde bulunur.', 'sentriyol.mp3', 0xd1a0dc]
 };
 
 const $ = s => document.querySelector(s);
@@ -103,8 +105,8 @@ function setModelScaleAndCenter(root) {
 
 function availableOrganelleIds(type) {
   return type === 'plant'
-    ? ['nucleus', 'mitochondrion', 'vacuole', 'chloroplast', 'ribosome', 'cytoplasm', 'membrane', 'cellwall']
-    : ['nucleus', 'mitochondrion', 'er', 'golgi', 'lysosome', 'ribosome', 'cytoplasm', 'membrane'];
+    ? ['nucleus', 'mitochondrion', 'vacuole', 'chloroplast', 'er', 'golgi', 'ribosome', 'cytoplasm', 'membrane', 'cellwall']
+    : ['nucleus', 'mitochondrion', 'er', 'golgi', 'lysosome', 'vesicle', 'centriole', 'ribosome', 'cytoplasm', 'membrane'];
 }
 
 function renderOrganelleList(type) {
@@ -180,6 +182,116 @@ function selectOrganelle(id) {
   };
 }
 
+
+function addPlantERAndGolgi(root) {
+  const erMaterial = new THREE.MeshStandardMaterial({
+    color: 0x58b9ad, roughness: 0.48, metalness: 0.02
+  });
+  const golgiMaterial = new THREE.MeshStandardMaterial({
+    color: 0xe6b65d, roughness: 0.5, metalness: 0.02
+  });
+
+  const addOrganelleTube = (points, radius, material, id) => {
+    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, radius, 8, false), material.clone());
+    mesh.userData.organelleId = id;
+    mesh.userData.originalMaterials = mesh.material.clone();
+    root.add(mesh);
+    pickMeshes.push(mesh);
+  };
+
+  // Bitki hücresinde bulunması gereken ER, çekirdeğin yakınında kanal ağı olarak.
+  [
+    [[-0.235,0.125,-0.025],[-0.205,0.175,-0.015],[-0.155,0.18,0.005],[-0.12,0.145,0.02],[-0.145,0.105,0.035]],
+    [[-0.225,0.095,0.035],[-0.19,0.055,0.04],[-0.145,0.06,0.025],[-0.115,0.09,0.015]],
+    [[-0.205,0.15,0.055],[-0.17,0.205,0.045],[-0.125,0.195,0.035]]
+  ].forEach(points => addOrganelleTube(points, 0.009, erMaterial, 'er'));
+
+  // Golgi: ER'nin yanında, birbirine paralel yassı kıvrımlı kesecikler.
+  for (let i = 0; i < 4; i++) {
+    const y = 0.085 + i * 0.018;
+    const z = 0.075 + i * 0.004;
+    addOrganelleTube(
+      [[-0.105,y,z],[-0.075,y+0.018,z],[-0.025,y+0.02,z], [0.015,y+0.006,z], [0.035,y-0.012,z]],
+      0.008,
+      golgiMaterial,
+      'golgi'
+    );
+  }
+}
+
+function addRibosomePickTargets(root) {
+  const sources = [];
+  root.traverse(object => {
+    if (object.isMesh && object.userData.organelleId === 'ribosome') sources.push(object);
+  });
+
+  for (const source of sources) {
+    const position = source.geometry.attributes.position;
+    if (!position) continue;
+    const index = source.geometry.index;
+    const count = position.count;
+    const parent = Array.from({length: count}, (_, i) => i);
+    const find = x => {
+      while (parent[x] !== x) {
+        parent[x] = parent[parent[x]];
+        x = parent[x];
+      }
+      return x;
+    };
+    const union = (a, b) => {
+      const ra = find(a), rb = find(b);
+      if (ra !== rb) parent[rb] = ra;
+    };
+    const vertexKey = new Map();
+    const keyAt = i => {
+      const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+      return [x.toFixed(5), y.toFixed(5), z.toFixed(5)].join(',');
+    };
+    if (!index) {
+      for (let i = 0; i < count; i++) {
+        const key = keyAt(i);
+        if (vertexKey.has(key)) union(i, vertexKey.get(key));
+        else vertexKey.set(key, i);
+      }
+    }
+    const triCount = index ? index.count : count;
+    for (let i = 0; i + 2 < triCount; i += 3) {
+      const a = index ? index.getX(i) : i;
+      const b = index ? index.getX(i + 1) : i + 1;
+      const c = index ? index.getX(i + 2) : i + 2;
+      union(a, b); union(b, c);
+    }
+    const components = new Map();
+    for (let i = 0; i < count; i++) {
+      const rootId = find(i);
+      if (!components.has(rootId)) components.set(rootId, []);
+      components.get(rootId).push(i);
+    }
+
+    for (const vertices of components.values()) {
+      if (vertices.length < 8) continue;
+      const center = new THREE.Vector3();
+      for (const i of vertices) center.add(new THREE.Vector3(position.getX(i), position.getY(i), position.getZ(i)));
+      center.divideScalar(vertices.length);
+      let radius = 0;
+      for (const i of vertices) {
+        radius = Math.max(radius, center.distanceTo(new THREE.Vector3(position.getX(i), position.getY(i), position.getZ(i))));
+      }
+      const targetRadius = Math.max(radius * 1.65, 0.009);
+      const target = new THREE.Mesh(
+        new THREE.SphereGeometry(targetRadius, 12, 10),
+        source.material.clone()
+      );
+      target.position.copy(center);
+      target.userData.organelleId = 'ribosome';
+      target.userData.originalMaterials = target.material.clone();
+      source.add(target);
+      pickMeshes.push(target);
+    }
+  }
+}
+
 function showModelError(message) {
   const notice = document.createElement('div');
   notice.className = 'model-loading';
@@ -217,6 +329,8 @@ function loadCellModel(type) {
         : object.material.clone();
       pickMeshes.push(object);
     });
+    if (type === 'plant') addPlantERAndGolgi(root);
+    addRibosomePickTargets(root);
     setModelScaleAndCenter(root);
     modelGroup.add(root);
     $('#status').textContent = 'MODEL HAZIR';

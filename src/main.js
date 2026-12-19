@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const O = {
-  nucleus: ['Çekirdek', 'Hücrenin yönetim merkezidir. Hücrenin nasıl çalışacağını belirleyen bilgileri taşır ve hücredeki işleri yönetir.', 'İçinde DNA bulunur. DNA, hücrenin özellikleri ve görevleriyle ilgili bilgileri içerir. Çekirdeğin etrafı koruyucu bir zarla çevrilidir.', 'cekirdek.mp3', 0x9b78df],
+  nucleus: ['Çekirdek', 'Hücrenin yönetim merkezidir. Hücrenin nasıl çalışacağını belirleyen bilgileri taşır ve hücredeki işleri yönetir.', 'İçinde DNA bulunur. DNA, hücrenin özellikleri ve görevleriyle ilgili bilgileri içerir. Çekirdeğin etrafı koruyucu bir zarla çevrilidir.', 'Çekirdek ses.mp3', 0x9b78df],
   mitochondrion: ['Mitokondri', 'Hücrenin enerji ihtiyacını karşılamasına yardımcı olur. Hücre, ihtiyaç duyduğu enerjiyi burada üretir.', 'İç içe kıvrılmış bir zarı vardır. Bu kıvrımlar, enerji üretiminin gerçekleştiği yüzeyi artırır.', 'mitokondri.mp3', 0xe58b55],
   er: ['Endoplazmik Retikulum', 'Hücre içinde maddelerin bir yerden başka bir yere taşınmasına yardımcı olur. Bazı bölümleri proteinlerin, bazı bölümleri yağların yapımında görev alır.', 'Hücrenin içinde uzanan kanallar ve keseciklerden oluşur. Çekirdeğin çevresinde de bulunabilir.', 'er.mp3', 0x65b8ad],
   golgi: ['Golgi Aygıtı', 'Hücrede üretilen maddeleri düzenler, paketler ve ihtiyaç duyulan yerlere gönderilmek üzere hazırlar. Bir kargo merkezi gibi çalışır.', 'Üst üste dizilmiş yassı keseciklerden oluşur.', 'golgi.mp3', 0xe6b65d],
@@ -11,7 +11,7 @@ const O = {
   vacuole: ['Koful', 'Su, besin ve atık maddeleri depolar. Bitki hücresinde su depolayarak hücrenin dik ve canlı kalmasına da yardımcı olur.', 'Zarla çevrili bir keseciktir. Bitki hücresinde genellikle büyük, hayvan hücresinde ise daha küçük kofullar bulunur.', 'koful.mp3', 0x75aee8],
   chloroplast: ['Kloroplast', 'Bitkilerin güneş ışığını kullanarak kendi besinlerini üretmesini sağlar. Bu olaya fotosentez denir.', 'Yeşil renk veren klorofil adlı maddeyi içerir. Çift zarla çevrilidir.', 'kloroplast.mp3', 0x78bd72],
   ribosome: ['Ribozom', 'Hücrenin ihtiyaç duyduğu proteinleri üretir. Proteinler, hücrenin yapımı ve çalışması için gereklidir.', 'Çok küçük taneciklerdir. Sitoplazmada serbest hâlde veya endoplazmik retikulumun üzerinde bulunabilir.', 'ribozom.mp3', 0xe6b65d],
-  cytoplasm: ['Sitoplazma', 'Hücrenin içini doldurur. Organeller sitoplazmanın içinde bulunur ve hücredeki birçok olay burada gerçekleşir.', 'Jöleye benzeyen, büyük bölümü sudan oluşan bir sıvıdır.', 'sitoplazma.mp3', 0x78b6a8],
+  cytoplasm: ['Sitoplazma', 'Hücrenin içini doldurur. Organeller sitoplazmanın içinde bulunur ve hücredeki birçok olay burada gerçekleşir.', 'Jöleye benzeyen, büyük bölümü sudan oluşan bir sıvıdır.', 'Sitoplazma ses.mp3', 0x78b6a8],
   membrane: ['Hücre Zarı', 'Hücreyi dış ortamdan ayırır. Hangi maddelerin hücreye girip çıkacağını kontrol eder; böylece hücreyi korur.', 'Esnek ve ince bir yapıdır. Bazı maddelerin geçmesine izin verirken bazılarının geçişini engeller.', 'hucre-zari.mp3', 0x72c8c2],
   cellwall: ['Hücre Duvarı', 'Bitki hücresine şekil verir, destek olur ve onu korur. Hücrenin daha dayanıklı olmasını sağlar.', 'Hücre zarının dışında bulunur. Bitkilerde çoğunlukla selüloz adı verilen maddeden yapılmıştır.', 'hucre-duvari.mp3', 0xc5a66c],
   vesicle: ['Vezikül', 'Hücre içinde maddelerin taşınmasına yardımcı olur. Maddeleri bir yerden başka bir yere götüren küçük paketler gibi düşünülebilir.', 'İçinde madde taşıyan, zarla çevrili küçük keseciklerdir.', 'vezikul.mp3', 0x8ab6dc],

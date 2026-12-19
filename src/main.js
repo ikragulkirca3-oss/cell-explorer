@@ -214,11 +214,11 @@ function addPlantERAndGolgi(root) {
 
   const erMaterial = new THREE.MeshStandardMaterial({
     color: 0x31e0c8, emissive: 0x087568, emissiveIntensity: 0.65,
-    roughness: 0.32, metalness: 0.02, depthTest: false
+    roughness: 0.42, metalness: 0.02, depthTest: true
   });
   const golgiMaterial = new THREE.MeshStandardMaterial({
     color: 0xffc34d, emissive: 0x805000, emissiveIntensity: 0.55,
-    roughness: 0.34, metalness: 0.02, depthTest: false
+    roughness: 0.38, metalness: 0.02, depthTest: true
   });
 
   const addTube = (points, radius, material, id) => {
@@ -400,6 +400,20 @@ function loadCellModel(type) {
       const id = organelleForNode(object, type);
       if (!id) return;
       object.userData.organelleId = id;
+      // Keep the outer plant layers translucent so the interior stays visible.
+      if (type === 'plant' && (id === 'cellwall' || id === 'membrane' || id === 'cytoplasm')) {
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        const adjusted = materials.map(material => {
+          const m = material.clone();
+          m.transparent = true;
+          m.opacity = id === 'cellwall' ? 0.28 : id === 'membrane' ? 0.16 : 0.08;
+          m.depthWrite = false;
+          m.side = THREE.DoubleSide;
+          return m;
+        });
+        object.material = Array.isArray(object.material) ? adjusted : adjusted[0];
+        object.renderOrder = id === 'cellwall' ? 3 : 2;
+      }
       object.userData.originalMaterials = Array.isArray(object.material)
         ? object.material.map(material => material.clone())
         : object.material.clone();

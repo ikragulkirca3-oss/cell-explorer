@@ -234,36 +234,45 @@ function addPlantERAndGolgi(root) {
     pickMeshes.push(mesh);
   };
 
-  // ER: clearly visible folded channels surrounding the nucleus.
-  const rx = largest * 0.19;
-  const ry = largest * 0.135;
-  for (let ring = 0; ring < 3; ring++) {
+  // Keep the additions inside the cell, toward its center rather than
+  // wrapping around the outside edge of the nucleus.
+  const toward = cellCenter.clone().sub(n);
+  toward.z = 0;
+  if (toward.lengthSq() < 0.00001) toward.set(1, 0, 0);
+  toward.normalize();
+  const across = new THREE.Vector3(-toward.y, toward.x, 0);
+  const nSize = nucleusBounds ? nucleusBounds.getSize(new THREE.Vector3()) : cellSize.clone().multiplyScalar(0.12);
+  const radius = Math.max(nSize.x, nSize.y) * 0.5;
+  const surface = n.z + nSize.z * 0.22;
+  const point = (u, v, z) => new THREE.Vector3(
+    n.x + toward.x * u + across.x * v,
+    n.y + toward.y * u + across.y * v, z
+  );
+  // Short folded ER channels, placed on the inward-facing side.
+  for (let j = 0; j < 3; j++) {
     const points = [];
-    for (let i = 0; i <= 28; i++) {
-      const a = (i / 28) * Math.PI * 1.78 + ring * 0.42;
-      points.push(new THREE.Vector3(
-        n.x + Math.cos(a) * rx * (0.72 + ring * 0.18),
-        n.y + Math.sin(a) * ry * (0.72 + ring * 0.18),
-        n.z + largest * (0.10 + ring * 0.025)
-      ));
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const u = radius * (0.72 + j * 0.20 + 0.16 * Math.sin(t * Math.PI * 4));
+      const v = radius * (t - 0.5) * 1.65;
+      points.push(point(u, v, surface + j * largest * 0.006));
     }
-    addTube(points, largest * 0.014, erMaterial, 'er');
+    addTube(points, largest * 0.008, erMaterial, 'er');
   }
-
-  // Golgi: separate stack of curved flattened sacs beside the nucleus.
-  const gx = n.x + largest * 0.28;
-  const gy = n.y - largest * 0.16;
-  const gz = n.z + largest * 0.17;
-  for (let i = 0; i < 5; i++) {
-    const y = gy + (i - 2) * largest * 0.045;
-    const z = gz + Math.abs(i - 2) * largest * 0.008;
-    addTube([
-      new THREE.Vector3(gx - largest * 0.12, y, z),
-      new THREE.Vector3(gx - largest * 0.07, y + largest * 0.025, z),
-      new THREE.Vector3(gx, y + largest * 0.03, z),
-      new THREE.Vector3(gx + largest * 0.07, y + largest * 0.018, z),
-      new THREE.Vector3(gx + largest * 0.12, y - largest * 0.01, z)
-    ], largest * 0.014, golgiMaterial, 'golgi');
+  // Flattened, curved Golgi sacs rather than thick floating rods.
+  const gx = THREE.MathUtils.clamp(n.x + toward.x * radius * 2.0, cellBounds.min.x + largest * 0.09, cellBounds.max.x - largest * 0.09);
+  const gy = THREE.MathUtils.clamp(n.y + toward.y * radius * 2.0, cellBounds.min.y + largest * 0.09, cellBounds.max.y - largest * 0.09);
+  for (let i = 0; i < 4; i++) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(gx - largest * 0.065, gy + (i - 1.5) * largest * 0.022, surface),
+      new THREE.Vector3(gx, gy + (i - 1.5) * largest * 0.022 + largest * 0.018, surface + largest * 0.008),
+      new THREE.Vector3(gx + largest * 0.065, gy + (i - 1.5) * largest * 0.022, surface)
+    ]);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, largest * 0.009, 10, false), golgiMaterial.clone());
+    mesh.userData.organelleId = 'golgi';
+    mesh.userData.originalMaterials = mesh.material.clone();
+    modelGroup.add(mesh);
+    pickMeshes.push(mesh);
   }
 }
 

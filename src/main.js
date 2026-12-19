@@ -264,13 +264,15 @@ function addPlantERAndGolgi(root) {
   // Golgi: four compact, curved flattened sacs beside the ER.
   // Keep them on the camera-facing cutaway plane so they remain visible
   // and can be selected reliably.
-  const margin = r * 0.35;
-  const gx = THREE.MathUtils.clamp(n.x + r * 1.05, cell.min.x + margin, cell.max.x - margin);
-  const gy = THREE.MathUtils.clamp(n.y + r * 0.72, cell.min.y + margin, cell.max.y - margin);
-  const frontZ = cell.max.z + r * 0.045;
+  const margin = r * 0.42;
+  // Place the Golgi immediately beside the upper/right end of the ER,
+  // rather than isolated near the outer edge of the cell.
+  const gx = THREE.MathUtils.clamp(n.x + r * 1.22, cell.min.x + margin, cell.max.x - margin);
+  const gy = THREE.MathUtils.clamp(n.y + r * 0.16, cell.min.y + margin, cell.max.y - margin);
+  const frontZ = surfaceZ(gx, gy) + r * 0.105;
   for (let j = 0; j < 4; j++) {
-    const y = gy - j * r * 0.13;
-    const w = r * (0.58 - Math.abs(j - 1.5) * 0.055);
+    const y = gy - j * r * 0.095;
+    const w = r * (0.43 - Math.abs(j - 1.5) * 0.035);
     const points = [
       new THREE.Vector3(gx - w, y, frontZ),
       new THREE.Vector3(gx - w * 0.55, y + r * 0.07, frontZ + r * 0.008),

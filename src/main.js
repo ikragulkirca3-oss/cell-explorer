@@ -206,7 +206,19 @@ function addPlantERAndGolgi(root) {
   const size = bounds.getSize(new THREE.Vector3());
   const cell = new THREE.Box3().setFromObject(root);
   const r = size.x * 0.5;
-  const z = n.z + size.z * 0.27;
+  // The cutaway face is in front of the nucleus. Place the new
+  // structures at that face, at the same depth as the visible organelles.
+  const surfaceMeshes = [];
+  root.traverse(o => {
+    if (o.isMesh && o.userData.organelleId === 'cytoplasm') surfaceMeshes.push(o);
+  });
+  const surfaceRay = new THREE.Raycaster();
+  function surfaceZ(x, y) {
+    surfaceRay.set(new THREE.Vector3(x, y, cell.max.z + 1), new THREE.Vector3(0, 0, -1));
+    const hit = surfaceRay.intersectObjects(surfaceMeshes, false)[0];
+    return hit ? hit.point.z : cell.max.z * 0.85;
+  }
+  const z = surfaceZ(n.x + size.x * 0.55, n.y) + size.x * 0.025;
   const er = new THREE.MeshStandardMaterial({color: 0x70bdb0, roughness: 0.65});
   const golgi = new THREE.MeshStandardMaterial({color: 0xe6ad57, roughness: 0.58});
   function membrane(points, width, thickness, material, id) {
@@ -245,22 +257,22 @@ function addPlantERAndGolgi(root) {
       const t = i / 20, angle = -1.55 + t * 1.65;
       const rad = r * (1.02 + j * 0.17 + 0.035 * Math.sin(t * 4 * Math.PI));
       points.push(new THREE.Vector3(n.x + Math.cos(angle) * rad,
-        n.y + Math.sin(angle) * rad, z - j * r * 0.035));
+        n.y + Math.sin(angle) * rad, surfaceZ(n.x + Math.cos(angle) * rad, n.y + Math.sin(angle) * rad) + r * (0.04 + j * 0.025)));
     }
     membrane(points, r * 0.075, r * 0.025, er, 'er');
   }
   // Golgi cisternae: a compact curved stack below the nucleus, on the
   // exposed cutaway surface, rather than long rods in front of the wall.
-  const gx = n.x + r * 0.05;
-  const gy = n.y - r * 1.8;
+  const gx = n.x + r * 2.05;
+  const gy = n.y - r * 0.65;
   for (let j = 0; j < 4; j++) {
     const y = gy - j * r * 0.15;
     const w = r * (0.56 - Math.abs(j - 1.5) * 0.06);
     membrane([
-      new THREE.Vector3(gx - w, y, z - r * 0.08),
-      new THREE.Vector3(gx - w * 0.5, y - r * 0.12, z - r * 0.06),
-      new THREE.Vector3(gx + w * 0.4, y - r * 0.14, z - r * 0.06),
-      new THREE.Vector3(gx + w, y - r * 0.04, z - r * 0.08)
+      new THREE.Vector3(gx - w, y, surfaceZ(gx, y) + r * 0.06),
+      new THREE.Vector3(gx - w * 0.5, y - r * 0.12, surfaceZ(gx, y) + r * 0.08),
+      new THREE.Vector3(gx + w * 0.4, y - r * 0.14, surfaceZ(gx, y) + r * 0.08),
+      new THREE.Vector3(gx + w, y - r * 0.04, surfaceZ(gx, y) + r * 0.06)
     ], r * 0.065, r * 0.025, golgi, 'golgi');
   }
 }
@@ -421,7 +433,15 @@ function loadCellModel(type) {
     addRibosomePickTargets(root);
     setModelScaleAndCenter(root);
     modelGroup.add(root);
-    if (type === 'plant') addPlantERAndGolgi(root);
+    if (type === 'plant') {
+      // Build in unrotated model coordinates, not camera/world coordinates.
+      const rotation = modelGroup.rotation.clone();
+      modelGroup.rotation.set(0, 0, 0);
+      modelGroup.updateMatrixWorld(true);
+      addPlantERAndGolgi(root);
+      modelGroup.rotation.copy(rotation);
+      modelGroup.updateMatrixWorld(true);
+    }
     $('#status').textContent = 'MODEL HAZIR';
     if (pickMeshes.length === 0) {
       showModelError('Model açıldı ancak seçilebilir organel bulunamadı.');

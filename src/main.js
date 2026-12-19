@@ -261,21 +261,32 @@ function addPlantERAndGolgi(root) {
     }
     membrane(points, r * 0.075, r * 0.025, er, 'er');
   }
-  // Golgi cisternae: a compact curved stack below the nucleus, on the
-  // exposed cutaway surface, rather than long rods in front of the wall.
-  // Place the Golgi stack just above and beside the nucleus,
-  // close to the ER folds instead of down near the cell wall.
-  const gx = n.x + r * 1.05;
-  const gy = n.y + r * 0.85;
+  // Golgi: four compact, curved flattened sacs beside the ER.
+  // Keep them on the camera-facing cutaway plane so they remain visible
+  // and can be selected reliably.
+  const margin = r * 0.35;
+  const gx = THREE.MathUtils.clamp(n.x + r * 1.05, cell.min.x + margin, cell.max.x - margin);
+  const gy = THREE.MathUtils.clamp(n.y + r * 0.72, cell.min.y + margin, cell.max.y - margin);
+  const frontZ = cell.max.z + r * 0.045;
   for (let j = 0; j < 4; j++) {
-    const y = gy - j * r * 0.15;
-    const w = r * (0.56 - Math.abs(j - 1.5) * 0.06);
-    membrane([
-      new THREE.Vector3(gx - w, y, surfaceZ(gx, y) + r * 0.06),
-      new THREE.Vector3(gx - w * 0.5, y - r * 0.12, surfaceZ(gx, y) + r * 0.08),
-      new THREE.Vector3(gx + w * 0.4, y - r * 0.14, surfaceZ(gx, y) + r * 0.08),
-      new THREE.Vector3(gx + w, y - r * 0.04, surfaceZ(gx, y) + r * 0.06)
-    ], r * 0.065, r * 0.025, golgi, 'golgi');
+    const y = gy - j * r * 0.13;
+    const w = r * (0.58 - Math.abs(j - 1.5) * 0.055);
+    const points = [
+      new THREE.Vector3(gx - w, y, frontZ),
+      new THREE.Vector3(gx - w * 0.55, y + r * 0.07, frontZ + r * 0.008),
+      new THREE.Vector3(gx + w * 0.35, y + r * 0.07, frontZ + r * 0.008),
+      new THREE.Vector3(gx + w, y - r * 0.015, frontZ)
+    ];
+    const curve = new THREE.CatmullRomCurve3(points);
+    const mesh = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 28, r * 0.055, 10, false),
+      golgi.clone()
+    );
+    mesh.userData.organelleId = 'golgi';
+    mesh.userData.originalMaterials = mesh.material.clone();
+    mesh.renderOrder = 30;
+    modelGroup.add(mesh);
+    pickMeshes.push(mesh);
   }
 }
 

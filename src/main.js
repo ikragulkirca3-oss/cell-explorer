@@ -192,87 +192,76 @@ function selectOrganelle(id) {
 }
 
 function addPlantERAndGolgi(root) {
-  // This function runs AFTER the GLB has been scaled and centered.
-  // Add the new organelles as siblings in modelGroup so their coordinates
-  // are in the same normalized space as the visible cell model.
+  // Build thin, curved membranes in the same local space as the nucleus.
+  // The source model is a cutaway; its visible face is the positive Z side.
   root.updateMatrixWorld(true);
-  const cellBounds = new THREE.Box3().setFromObject(root);
-  const cellSize = cellBounds.getSize(new THREE.Vector3());
-  const cellCenter = cellBounds.getCenter(new THREE.Vector3());
-  const largest = Math.max(cellSize.x, cellSize.y, cellSize.z, 0.001);
-
-  let nucleusBounds = null;
-  root.traverse(object => {
-    if (!object.isMesh || object.userData.organelleId !== 'nucleus') return;
-    const b = new THREE.Box3().setFromObject(object);
-    if (!nucleusBounds) nucleusBounds = b.clone();
-    else nucleusBounds.union(b);
+  const bounds = new THREE.Box3();
+  root.traverse(o => {
+    if (o.isMesh && o.userData.organelleId === 'nucleus') {
+      bounds.union(new THREE.Box3().setFromObject(o));
+    }
   });
-  const n = nucleusBounds
-    ? nucleusBounds.getCenter(new THREE.Vector3())
-    : cellCenter.clone();
-
-  const erMaterial = new THREE.MeshStandardMaterial({
-    color: 0x31e0c8, emissive: 0x087568, emissiveIntensity: 0.65,
-    roughness: 0.42, metalness: 0.02, depthTest: true
-  });
-  const golgiMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffc34d, emissive: 0x805000, emissiveIntensity: 0.55,
-    roughness: 0.38, metalness: 0.02, depthTest: true
-  });
-
-  const addTube = (points, radius, material, id) => {
+  if (bounds.isEmpty()) return;
+  const n = bounds.getCenter(new THREE.Vector3());
+  const size = bounds.getSize(new THREE.Vector3());
+  const cell = new THREE.Box3().setFromObject(root);
+  const r = size.x * 0.5;
+  const z = n.z + size.z * 0.27;
+  const er = new THREE.MeshStandardMaterial({color: 0x70bdb0, roughness: 0.65});
+  const golgi = new THREE.MeshStandardMaterial({color: 0xe6ad57, roughness: 0.58});
+  function membrane(points, width, thickness, material, id) {
     const curve = new THREE.CatmullRomCurve3(points);
-    const mesh = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 48, radius, 12, false),
-      material.clone()
-    );
+    const vertices = [], indices = [];
+    const steps = 36, sides = 10;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, p = curve.getPoint(t), tangent = curve.getTangent(t);
+      const side = new THREE.Vector3(-tangent.y, tangent.x, 0).normalize();
+      const taper = 0.35 + 0.65 * Math.sin(Math.PI * t);
+      for (let k = 0; k < sides; k++) {
+        const angle = k * Math.PI * 2 / sides;
+        const v = p.clone().addScaledVector(side, Math.cos(angle) * width * taper);
+        v.z += Math.sin(angle) * thickness * taper;
+        vertices.push(v.x, v.y, v.z);
+      }
+    }
+    for (let i = 0; i < steps; i++) for (let k = 0; k < sides; k++) {
+      const a = i * sides + k, b = i * sides + (k + 1) % sides;
+      indices.push(a, b, a + sides, b, b + sides, a + sides);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geo.setIndex(indices); geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, material.clone());
+    mesh.material.side = THREE.DoubleSide;
     mesh.userData.organelleId = id;
     mesh.userData.originalMaterials = mesh.material.clone();
-    mesh.renderOrder = 20;
-    modelGroup.add(mesh);
-    pickMeshes.push(mesh);
-  };
-
-  // Keep the additions inside the cell, toward its center rather than
-  // wrapping around the outside edge of the nucleus.
-  const toward = cellCenter.clone().sub(n);
-  toward.z = 0;
-  if (toward.lengthSq() < 0.00001) toward.set(1, 0, 0);
-  toward.normalize();
-  const across = new THREE.Vector3(-toward.y, toward.x, 0);
-  const nSize = nucleusBounds ? nucleusBounds.getSize(new THREE.Vector3()) : cellSize.clone().multiplyScalar(0.12);
-  const radius = Math.max(nSize.x, nSize.y) * 0.5;
-  const surface = n.z + nSize.z * 0.22;
-  const point = (u, v, z) => new THREE.Vector3(
-    n.x + toward.x * u + across.x * v,
-    n.y + toward.y * u + across.y * v, z
-  );
-  // Short folded ER channels, placed on the inward-facing side.
+    modelGroup.add(mesh); pickMeshes.push(mesh);
+  }
+  // Short folded sheets hug the lower/right surface of the nucleus.
+  // Their placement is constrained to the cell interior, not the outer wall.
   for (let j = 0; j < 3; j++) {
     const points = [];
-    for (let i = 0; i <= 24; i++) {
-      const t = i / 24;
-      const u = radius * (0.72 + j * 0.20 + 0.16 * Math.sin(t * Math.PI * 4));
-      const v = radius * (t - 0.5) * 1.65;
-      points.push(point(u, v, surface + j * largest * 0.006));
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20, angle = -1.55 + t * 1.65;
+      const rad = r * (1.02 + j * 0.17 + 0.035 * Math.sin(t * 4 * Math.PI));
+      points.push(new THREE.Vector3(n.x + Math.cos(angle) * rad,
+        n.y + Math.sin(angle) * rad, z - j * r * 0.035));
     }
-    addTube(points, largest * 0.008, erMaterial, 'er');
+    membrane(points, r * 0.075, r * 0.025, er, 'er');
   }
-  // Flattened, curved Golgi sacs rather than thick floating rods.
-  const gx = THREE.MathUtils.clamp(n.x + toward.x * radius * 2.0, cellBounds.min.x + largest * 0.09, cellBounds.max.x - largest * 0.09);
-  const gy = THREE.MathUtils.clamp(n.y + toward.y * radius * 2.0, cellBounds.min.y + largest * 0.09, cellBounds.max.y - largest * 0.09);
-  for (let i = 0; i < 4; i++) {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(gx - largest * 0.065, gy + (i - 1.5) * largest * 0.022, surface),
-      new THREE.Vector3(gx, gy + (i - 1.5) * largest * 0.022 + largest * 0.018, surface + largest * 0.008),
-      new THREE.Vector3(gx + largest * 0.065, gy + (i - 1.5) * largest * 0.022, surface)
-    ]);
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, largest * 0.009, 10, false), golgiMaterial.clone());
-    mesh.userData.organelleId = 'golgi';
-    mesh.userData.originalMaterials = mesh.material.clone();
-    modelGroup.add(mesh);
-    pickMeshes.push(mesh);
+  // Golgi cisternae: a compact curved stack below the nucleus, on the
+  // exposed cutaway surface, rather than long rods in front of the wall.
+  const gx = n.x + r * 0.05;
+  const gy = n.y - r * 1.8;
+  for (let j = 0; j < 4; j++) {
+    const y = gy - j * r * 0.15;
+    const w = r * (0.56 - Math.abs(j - 1.5) * 0.06);
+    membrane([
+      new THREE.Vector3(gx - w, y, z - r * 0.08),
+      new THREE.Vector3(gx - w * 0.5, y - r * 0.12, z - r * 0.06),
+      new THREE.Vector3(gx + w * 0.4, y - r * 0.14, z - r * 0.06),
+      new THREE.Vector3(gx + w, y - r * 0.04, z - r * 0.08)
+    ], r * 0.065, r * 0.025, golgi, 'golgi');
   }
 }
 

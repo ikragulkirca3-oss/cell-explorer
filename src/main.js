@@ -263,8 +263,10 @@ function addPlantERAndGolgi(root) {
   }
   // Golgi cisternae: a compact curved stack below the nucleus, on the
   // exposed cutaway surface, rather than long rods in front of the wall.
-  const gx = n.x + r * 2.05;
-  const gy = n.y - r * 0.65;
+  // Place the Golgi stack just above and beside the nucleus,
+  // close to the ER folds instead of down near the cell wall.
+  const gx = n.x + r * 1.05;
+  const gy = n.y + r * 0.85;
   for (let j = 0; j < 4; j++) {
     const y = gy - j * r * 0.15;
     const w = r * (0.56 - Math.abs(j - 1.5) * 0.06);
